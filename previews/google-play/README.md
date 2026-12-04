@@ -4,9 +4,9 @@ All made from the game itself: headless Chrome, a stand-in for the Capacitor bri
 
 | File | Size | Use |
 |---|---|---|
-| `feature-graphic-1024x500.png` | 1024 × 500, 24-bit PNG, no alpha | Feature graphic |
-| `phone-1920x1080/01` to `08` | 1920 × 1080 JPEG | Phone screenshots (Play shows up to 8) |
-| `tablet-3840x2160/01` to `06` | 3840 × 2160 JPEG | 7-inch, 10-inch and Chromebook screenshots (the phone frames scaled 2×) |
+| `feature-graphic-1024x500.png` | 1024 × 500, 24-bit PNG, no alpha | Feature graphic. Re-rendered after review without the game's foreground strip, whose cotton-candy tree showed as a pale blob in the bottom-left corner |
+| `phone-1920x1080/01` to `08` | 1920 × 1080 JPEG | Phone screenshots (Play shows up to 8); the game's canvas frame at its own size |
+| `tablet-3840x2160/01` to `06` | 3840 × 2160 JPEG | 7-inch, 10-inch and Chromebook screenshots (the phone frames enlarged 2×, so softer than a native 4K capture) |
 
 The app icon is `icon-512.png` at the top of the repo.
 

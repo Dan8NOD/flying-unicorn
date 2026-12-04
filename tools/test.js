@@ -248,6 +248,16 @@ const tests = {
     step(50); const home = state === 'title' && !paused;
     toPlay(); state = 'bonus'; paused = true; pauseQuit(); step(30); const bonusFrozen = state === 'bonus' && paused; step(50);
     return [quit, frozen, home, bonusFrozen, state === 'title' && !paused];`, 5],
+  'privacy policy: a button in Settings opens the page each store lists (web, iPhone and iPad, Android)': [`
+    const opened = []; window.open = u => opened.push(u); settingsOpen = true; drawSettings('Settings');
+    const miss = !privacyTap(W / 2, 300) && !privacyTap(W / 2 + 120, 430) && !opened.length;
+    const web = privacyTap(W / 2, 430) && opened[0] === 'https://dan8nod.github.io/flying-unicorn/privacy.html';
+    const listed = window.DOCS.apple.includes('| Privacy Policy URL | ' + opened[0] + ' |');
+    const inApp = (plat, nat) => { const w = { location: {}, open: () => {}, Capacitor: { isNativePlatform: () => nat, getPlatform: () => plat, PluginHeaders: [] } };
+      window.makeGame('privacyTap(W / 2, 430); return [];', w); return w.location.href || ''; };
+    const ios = inApp('ios', true), android = inApp('android', true);
+    return [miss, web, listed, ios === opened[0], android === 'https://dan8nod.github.io/fatcatcruz-privacy/pink-unicorn.html', window.DOCS.play.includes('| Privacy policy | ' + android + ' ')];`, 6,
+    { DOCS: { apple: readFile('docs/app-store-listing.md'), play: readFile('docs/google-play.md') }, makeGame: (b, w) => makeGame(b, w) }],
   'store asked once at launch, again on demand': [`
     const C = window.Capacitor, n = m => C.calls.filter(c => c[0] === m).length;
     const once = n('owned') === 1 && n('products') === 1 && n('finish') === 1;

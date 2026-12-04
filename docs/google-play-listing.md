@@ -59,12 +59,13 @@ Descriptions (50 to 200 characters each) and the steps for creating them are in 
 
 | Item | Size | State |
 |---|---|---|
-| App icon | 512 × 512 PNG | `icon-512.png` exists |
-| Feature graphic | 1024 × 500 | **Not made.** `previews/itch/cover.jpg` (630 × 500) is the nearest art |
-| Phone screenshots | 2 to 8, landscape 16:9, at least 1920 × 1080 to be featured | **Not made for Android.** `previews/` has web captures at other sizes |
-| 7-inch and 10-inch tablet screenshots | landscape | **Not made.** Needed for the tablet listing |
+| App icon | 512 × 512 PNG, opaque, 394 KB | `icon-512.png` exists (full square, no rounded corners, under 1024 KB) |
+| Feature graphic | 1024 × 500, 24-bit PNG, no alpha | **Made 2026-12-04:** `previews/google-play/feature-graphic-1024x500.png`, composed from the game's own art (Candy Clouds backdrop, unicorn and mermaid sprites) with the title in the game's logo lettering. Logo and characters stay clear of the edges |
+| Phone screenshots | 2 to 8, 16:9, at least 1920 × 1080 for game recommendations | **Made 2026-12-04:** 8 in `previews/google-play/phone-1920x1080/`, JPEG, all real gameplay or the world map |
+| Tablet screenshots (7-inch, 10-inch, Chromebook) | at least 4, 16:9 | **Made 2026-12-04:** 6 in `previews/google-play/tablet-3840x2160/` (3840 × 2160 sits inside both the large-screen range and the 3840 px general limit) |
 
-Screenshots should come from the Android build on a phone or emulator. Nobody has run it on one yet.
+How the screenshots were made: the game in headless Chrome with a stand-in for the Capacitor bridge (Android flavour has the same screens: the paid shop pages are not shown), steered by an autopilot. Each is the game's own 1920 × 1080 canvas frame; tablet shots are the same frames scaled 2×. **Not** taken from the Android build on a phone or emulator: nobody has run it on one yet.
+Suggested alt text (140 characters or fewer each) is in `previews/google-play/README.md`.
 
 ## Forms: what changes when the app starts selling
 
@@ -75,12 +76,14 @@ Screenshots should come from the Android build on a phone or emulator. Nobody ha
 | App access | Everything available without sign-in | No change. A reviewer buys with a test card; no account of ours is needed |
 | Content rating (IARC questionnaire) | Game; mild cartoon violence; everything else No | Answer **Yes** to "Does the app let users purchase digital goods?". Random items (loot boxes): **No**. The rating itself should stay where it is; re-submit the questionnaire so the listing shows "In-app purchases" |
 | Target audience and content | 13-15, 16-17, 18 and over | **No change** (PR #5). Do not tick any age group under 13 and do not join the Families programme. The purchase check in the game (a times-table question) stays as a courtesy, not as a kids-app feature |
-| Data safety | No data collected, none shared | Still **no data collected by the app**. Google Play handles payment; the app receives only which products are owned and saves that on the device. "Purchase history" is not collected by us, so the answer stays No |
+| Data safety | No data collected, none shared | Still **no data collected by the app** (see the note under this table). Google Play handles payment; the app receives only which products are owned and saves that on the device. "Purchase history" is not collected by us, so the answer stays No |
 | Privacy policy | https://dan8nod.github.io/fatcatcruz-privacy/pink-unicorn.html | That page must say that optional purchases on Android are handled by Google Play. `privacy.html` in this repo already says so on this branch; the other page lives in another repo and was not touched |
 | Government, financial, health | No | No change |
 | Payments profile | Not checked from here | The developer account needs a linked payments profile before products can be created. Bank, tax and identity entries are Dan's own |
 | Licence testing | Not checked from here | Add the tester Gmail addresses so test purchases are not charged |
 | Play licensing key | Not copied | Copy from Monetize with Play, Monetization setup, Licensing into `pinkPlayLicenseKey` in `android/gradle.properties` |
+
+**Data safety note (2026-12-04, for Dan to decide):** Google's guide "Declare your app's data use" (developer.android.com/guide/topics/data/collect-share) lists "Uses Google Play's Billing Library" as a sign that an app collects **Financial info: Purchase history**. The Billing Library is compiled into versionCode 2 even while billing is switched off. Read Google's Data safety help on data handled by Google Play before saving "No data collected" for a build that carries the library.
 
 ## What is new (release notes for versionCode 2)
 

@@ -148,7 +148,7 @@ function storeOwned(pids) {   // pids: every product the store says this family 
   if (gear && !paid.includes(gear)) { gear = ''; saveOpt('pinkUnicornGear', ''); }
   storeFinish(pids);
 }
-function storeRefresh() {
+function storeRefresh() {   // at launch (end of this file), when the app comes back to the front, and when a paid page opens
   if (!NATIVE_APP) return;
   storeCall('products', { ids: [...STORE_ITEMS, BUNDLE].map(h => h.pid) }).then(r => { storePrices = r.prices || {}; storeTest = !!r.testMode; storeReady = true; }, () => { storeReady = true; });
   storeCall('owned').then(r => storeOwned(r.ids || []), () => {});   // no answer (offline): keep the cached list
@@ -172,9 +172,9 @@ function storeRestore() {
   storeBusy = true; shopMsg = 'Restoring purchases...'; shopMsgT = 600;
   storeCall('restore').then(r => { storeBusy = false; storeOwned(r.ids || []); shopMsg = paid.length ? 'Purchases restored!' : 'No purchases to restore'; shopMsgT = 150; }, () => { storeBusy = false; shopMsg = `Could not reach ${STORE_NAME}`; shopMsgT = 150; });
 }
-// Every launch: ask the store what is owned. This is how a purchase the app missed arrives (the app was closed during the
-// purchase, a pending payment cleared later, or the app was reinstalled), and how it gets acknowledged in time.
-if (STORE_NATIVE) storeRefresh();
+// Every launch (storeRefresh() at the end of this file) asks the store what is owned. This is how a purchase the app missed
+// arrives (the app was closed during the purchase, a pending payment cleared later, or the app was reinstalled), and how it
+// gets acknowledged in time.
 const heroPrice = h => storePrices[h.pid] || (NATIVE_APP && !storeTest ? '' : h.price);
 function openGate(h) {   // grown-ups only: a small times table before any purchase
   const a = 6 + (Math.random() * 4 | 0), b = 6 + (Math.random() * 4 | 0), good = a * b;

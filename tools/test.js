@@ -248,6 +248,12 @@ const tests = {
     step(50); const home = state === 'title' && !paused;
     toPlay(); state = 'bonus'; paused = true; pauseQuit(); step(30); const bonusFrozen = state === 'bonus' && paused; step(50);
     return [quit, frozen, home, bonusFrozen, state === 'title' && !paused];`, 5],
+  'store asked once at launch, again on demand': [`
+    const C = window.Capacitor, n = m => C.calls.filter(c => c[0] === m).length;
+    const once = n('owned') === 1 && n('products') === 1 && n('finish') === 1;
+    storeRefresh(); return [once, n('owned') === 2];`, 2,
+    { Capacitor: (() => { const c = { calls: [], isNativePlatform: () => true, getPlatform: () => 'android', PluginHeaders: [{ name: 'PinkStore' }] };
+      c.nativePromise = (pl, m, a) => { c.calls.push([m, a]); return { then(ok) { ok(m === 'owned' ? { ids: ['com.dancruz.pinkunicorn.weapon.harp'] } : {}); } }; }; return c; })() }],
   'Google Play app: owned at launch, saved before it is acknowledged, pending unlocks nothing, offline keeps the list': [`
     const C = window.Capacitor, launch = C.calls.map(c => c[0]);
     const atLaunch = launch.includes('owned') && paid.length === 1 && paid[0] === 'harp';

@@ -2,7 +2,11 @@
 # Toll booth: every change must pass this before it is committed (installed as .git/hooks/pre-commit).
 #   tools/check.sh          run all checks
 # Checks: JS parses, smoke tests pass, no API keys in tracked files, no oversized files.
-cd "$(dirname "$0")/.." || exit 1
+# As a hook, $0 is the symlink .git/hooks/pre-commit, so "$(dirname "$0")/.." would be .git, where no game files are.
+# Git runs hooks from the top of the work tree, so ask git first and fall back to the script's own folder.
+top=$(git rev-parse --show-toplevel 2>/dev/null)
+[ -n "$top" ] && [ -f "$top/tools/check.sh" ] || top="$(dirname "$0")/.."
+cd "$top" || exit 1
 fail=0
 # osascript is the Mac's built-in JavaScript; a machine without it (Windows, Linux) uses Node, the same way CI does.
 if ! command -v osascript >/dev/null 2>&1; then

@@ -392,7 +392,7 @@ function drawSettings(title) {
 const playing = () => state === 'play' || state === 'walk' || state === 'bonus';
 function pauseQuit() {   // the Menu button on the pause panel (also Backspace, and B or Back on a gamepad)
   if (!paused || !playing() || mode === 'guest' || trans) return false;
-  paused = false; saveBest(); saveShop(); toTitle(); return true;
+  saveBest(); saveShop(); toTitle(); return true;   // stays paused behind the curtain; toTitle unpauses
 }
 const touchUI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // phones/tablets vs computers
 function isFull() { return typeof document !== 'undefined' && !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -623,7 +623,7 @@ function start(c, fresh) {
     sfx('start');
   }, `Chapter ${c + 1} · ${CHAPTERS[c].name}`);
 }
-function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; }, 'Pink Unicorn'); }
+function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; paused = false; }, 'Pink Unicorn'); }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('pinkUnicornBest', best); } catch (e) {} } }
 function hurt(p = uni) {
   if (p.flash > 0 || p.shield > 0 || p.dash > 0 || p.stompInv > 0) return;

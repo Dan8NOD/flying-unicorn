@@ -11,7 +11,8 @@ fail=0
 # osascript is the Mac's built-in JavaScript; a machine without it (Windows, Linux) uses Node, the same way CI does.
 if ! command -v osascript >/dev/null 2>&1; then
   for f in game.js stages.js audio.js net.js sw.js; do node --check "$f" || fail=1; done
-  node tools/test.js 2>&1 | grep -E "FAIL|failed" && fail=1
+  # Judge by the exit code too: a test file that crashes prints no FAIL line.
+  if ! out=$(node tools/test.js 2>&1); then echo "$out" | grep -E "FAIL|failed|Error"; echo "TESTS: node tools/test.js did not pass"; fail=1; fi
 else
 for f in game.js stages.js audio.js net.js sw.js; do
   osascript -l JavaScript -e "ObjC.import('Foundation'); var s=\$.NSString.stringWithContentsOfFileEncodingError('$PWD/$f',4,null).js; try { new Function(s); '' } catch(e) { 'SYNTAX $f: ' + e }" | grep SYNTAX && fail=1

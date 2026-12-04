@@ -22,6 +22,8 @@ Version 1.0 is **free to download with optional one-time in-app purchases** (dec
 
 The Privacy and Support URLs go live only after this PR is merged into `more-levels`, the branch GitHub Pages serves.
 
+**Checked 2026-12-04: the live privacy page is out of date.** GitHub Pages serves `more-levels`, and the live `privacy.html` is the same as `more-levels`, not as this branch. It differs in three paragraphs: it says Pink Unicorn "is made for all ages, including young children" (this branch: "rated 13+ on the App Store and is not directed at children"), and it names only Apple for purchases and network use (this branch adds Google Play). The Settings → Privacy policy button on iOS and the web opens this live page, so until the PRs are merged into `more-levels`, the button shows the old "young children" text. #5 (`store/rating-13-plus`, into `more-levels`) alone brings the 13+ wording; the Google Play purchases line comes with #7, which reaches `more-levels` through #6. #8 and #9 contain both. Before submitting: merge at least #5 (better, the whole stack: #2, #5, #6, #7, #8, #9), wait for Pages to rebuild, then open the live page and check it has the 13+ wording and, once #7 is in, the Google Play purchases line.
+
 ## App Privacy ("nutrition label")
 - **Data collection:** answer "No, we do not collect data from this app". The label then shows "Data Not Collected".
 - **Tracking:** none. The privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`) says the same.
@@ -72,16 +74,20 @@ The Privacy and Support URLs go live only after this PR is merged into `more-lev
 > NO ADS, NO SUBSCRIPTIONS
 > All 27 chapters are free. Optional new characters and weapons are one-time purchases behind a grown-ups check, and Restore Purchases brings them back. No ads, no accounts and no tracking. The whole game works offline.
 
-## Screenshots (the MacBook Pro makes these)
-- **Sizes:** **iPhone 6.9"** 2868 × 1320 and **iPad 13"** 2752 × 2064, landscape only. 3 to 10 per size, 5 recommended.
-- **Easiest way:** run the app in the iPhone 16 Pro Max (or 17 Pro Max) and iPad Pro 13" (M4) simulators and press ⌘S.
-- **Suggested order** (`previews/itch/` has older web captures to use as a guide for framing):
-  1. Candy Clouds in action: the unicorn throwing stars, power-ups on screen
-  2. A boss fight with its name card
-  3. Weather: a storm in Storm Fortress, or Aurora Peaks
-  4. The floating-island world map
-  5. The Sparkle Shop or a 2-player game
-- No device frames with real people, and no other companies' names or characters in the captions.
+## Screenshots (made 2026-12-04, in `previews/app-store/`)
+Three landscape sets, 6 screenshots each in the same order, JPEG without alpha, each under 1.5 MB:
+
+| Folder | Size | Apple's display class | Why |
+|---|---|---|---|
+| `previews/app-store/iphone-6.9in-2868x1320/` | 2868 × 1320 | iPhone with Dynamic Island (large) | Highest iPhone resolution |
+| `previews/app-store/iphone-6.3in-2622x1206/` | 2622 × 1206 | iPhone with Dynamic Island (medium) | Apple's screenshot page lists this class under "Required device sizes" (its notes contradict that, so upload both iPhone sets) |
+| `previews/app-store/ipad-13in-2752x2064/` | 2752 × 2064 | iPad 13" | Required: the app runs on iPad (`TARGETED_DEVICE_FAMILY = 1,2`) |
+
+Order: 1 lantern dragon (Sakura Valley), 2 boss fight (Moon Saucer), 3 thunderstorm (Storm Fortress), 4 the Coral Reef ride, 5 the world map, 6 two players on one screen.
+
+- **How they were made:** the game in headless Chrome, with a stand-in for the Capacitor bridge so the screens match the app (no "2 Devices" row, touch hints), steered by an autopilot that moves the unicorn the way a finger does. Each picture is the game's own 1920 × 1080 canvas frame, **enlarged** to fit: about 1.22× on iPhone 6.9" (game area 2346 × 1320), 1.12× on iPhone 6.3" (2145 × 1206) and 1.43× on iPad 13" (2752 × 1548). They are therefore a little softer than native captures at those sizes. The game keeps 16:9, so on iPhone it is centred with plum side bars and on iPad with bars above and below, in the page's own background colour (`#2a0f3d`). That is how the app fills those screens (the canvas has `max-width`/`max-height` on a `#2a0f3d` page in `index.html`), but on iPad the bars take 516 of the 2064 rows (25%) of every shot, which is weak for marketing.
+- **Not** captured in the iOS Simulator or on a device. For sharper, native-resolution captures (most worth it for iPad, where a quarter of each shot is bars), run the iPhone 17 Pro Max, iPhone 17 Pro and iPad Pro 13" simulators and press ⌘S on the same six scenes, or ask Asset Forge for iPad marketing shots that fill the frame.
+- No device frames, captions, prices or other companies' names. The paid shop pages are left out on purpose (the Android build has them switched off, and the screenshots are shared with Google Play).
 
 ## In-app purchases (all non-consumable; Dan creates them in App Store Connect)
 Prices follow `docs/product-sheet.md` (2026-11-26: every product between $2 and $10). That sheet also has each product's display name and description. If the products already exist in App Store Connect at the 2026-11-06 prices, change the weapon and bundle prices there; the IDs stay.

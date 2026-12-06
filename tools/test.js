@@ -304,6 +304,13 @@ const tests = {
     return [strict, oneAck, ownedStrict, noPendingGrant, failClosed, gated, code >= 2, A.gradle.includes('com.android.billingclient:billing:')];`, 8,
     { ANDROID: { plugin: readFile('android/app/src/main/java/com/dancruz/pinkunicorn/PinkStorePlugin.java'), receipt: readFile('android/app/src/main/java/com/dancruz/pinkunicorn/PlayReceipt.java'),
       main: readFile('android/app/src/main/java/com/dancruz/pinkunicorn/MainActivity.java'), props: readFile('android/gradle.properties'), gradle: readFile('android/app/build.gradle') } }],
+  'audio: walk, map and shop songs, three boss tunes by chapter, new effect files and ambience beds': [`
+    const own = ['walk', 'map', 'shop'].every(k => musicFileFor(k) === 'music_' + k), old = musicFileFor('title') === 'music_title' && musicFileFor('7') === 'music_ch7' && musicFileFor('') === '';
+    const bosses = [0, 1, 2, 26].map(c => musicFileFor('b' + c)).join() === 'music_boss,music_boss2,music_boss3,music_boss3';
+    const files = ['munch', 'chime', 'pause', 'buy'].every(n => FILE_SFX.includes(n));
+    const beds = STAGES[14].amb === 'amb_meadow' && STAGES[21].amb === 'amb_snow' && STAGES.length === CHAPTERS.length && STAGES.every(s => /^amb_[a-z]+$/.test(s.amb));
+    const synth = ['map', 'shop'].every(k => makeSong('title', k.length * 7 + 3, false).len > 0);
+    return [own, old, bosses, files, beds, synth];`, 6],
 };
 
 let failed = 0;

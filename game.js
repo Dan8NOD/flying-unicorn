@@ -355,7 +355,7 @@ function shopTap(x, y) {
     if (Math.abs(x - cx) > 70 || y < 130 || y > 420) return;
     if (owned.includes(k.id)) { skin = k.id; sfx('click'); }
     else if (k.shoes) { shopMsg = `Find ${Math.max(0, k.shoes - shoeCount())} more golden horseshoes`; shopMsgT = 120; sfx('hurt'); }
-    else if (wallet >= k.price) { wallet -= k.price; owned.push(k.id); skin = k.id; sfx('power'); voice('vo_u_power'); shopMsg = k.name + ' look unlocked!'; shopMsgT = 120; }
+    else if (wallet >= k.price) { wallet -= k.price; owned.push(k.id); skin = k.id; sfx('buy'); voice('vo_u_power'); shopMsg = k.name + ' look unlocked!'; shopMsgT = 120; }
     else { shopMsg = `You need ${k.price - wallet} more rings`; shopMsgT = 120; sfx('hurt'); }
     saveShop();
   });

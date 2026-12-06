@@ -83,6 +83,8 @@ function sfx(name, arg = 0) {
     case 'shoe': [0, 4, 7, 12, 16].forEach((q, i) => bell(hz(79 + q), n + i * .05, .08, .6)); break;
     case 'friend': [12, 7, 12, 16].forEach((q, i) => bell(hz(76 + q), n + i * .08, .07, .5)); break;
     case 'click': bell(hz(96), n, .03, .1); break;
+    case 'pause': [7, 0].forEach((q, i) => bell(hz(79 + q), n + i * .09, .05, .3)); break;                                   // two soft notes going down
+    case 'buy': noise(n, .1, .05, 'highpass', 6000); [0, 4, 7, 12, 16].forEach((q, i) => bell(hz(84 + q), n + .05 + i * .05, .06, .5)); break;   // coin jingle, then a sparkly run up
     case 'over': [7, 4, 0, -5].forEach((s, i) => bell(hz(72 + s), n + i * .22, .07, .9)); break;
   }
 }
@@ -159,15 +161,16 @@ function playNote(kind, m, steps, t0, spb, lead) {
   else if (kind === 'hat') noise(t0, .04, .035, 'highpass', 7000, 0, B);
   else if (kind === 'snare') noise(t0, .14, .08, 'bandpass', 1800, 900, B);
 }
-let song = null, songKey = '', songStep = 0, songTime = 0;
+let song = null, songKey = '', songStep = 0, songTime = 0, wasPaused = false;
 function music() {
   if (!ac) return;
-  const key = state === 'title' ? 'title' : state === 'ending' ? 'ending' : state === 'over' ? '' : state === 'walk' ? 'walk' : (boss && !clear ? 'b' : '') + ch;
+  const key = state === 'title' ? 'title' : state === 'ending' ? 'ending' : state === 'over' ? '' : state === 'walk' ? 'walk' : state === 'map' ? 'map' : state === 'shop' ? 'shop' : (boss && !clear ? 'b' : '') + ch;
   ambienceTick();
+  if (paused !== wasPaused) { wasPaused = paused; if (paused && mode !== 'guest') sfx('pause'); }   // every way of pausing (key, button, pad, leaving the tab) lands here
   if (streamMusic(key)) { songKey = ''; song = null; return; }   // a generated track is playing
   if (key !== songKey) {
     songKey = key; songStep = 0; songTime = ac.currentTime + .08;
-    song = key === '' ? null : makeSong(key[0] === 'b' ? ch : key === 'title' || key === 'ending' ? key : key === 'walk' ? 14 : ch, (key.length * 7 + (ch | 0) * 13 + 3), key[0] === 'b');
+    song = key === '' ? null : makeSong(key[0] === 'b' ? ch : key === 'title' || key === 'ending' ? key : key === 'map' || key === 'shop' ? 'title' : key === 'walk' ? 14 : ch, (key.length * 7 + (ch | 0) * 13 + 3), key[0] === 'b');
   }
   if (!song || muted || (typeof opts !== 'undefined' && !opts.music)) { if (song) songTime = ac.currentTime + .05; return; }
   const spb = 60 / song.bpm / 4;
@@ -183,8 +186,8 @@ function music() {
 // Effects are decoded once into buffers (needs http/https; on file:// the synth versions play).
 // Voices play through one <audio> element and duck the music while someone talks.
 const FILE_SFX = ['shot', 'bubble', 'ring', 'heart', 'power', 'shield', 'hurt', 'pop', 'poof', 'bossHit', 'warn', 'boss', 'win', 'bomb', 'flap', 'dash', 'start', 'click', 'over',
-  'shoe', 'friend', 'boing', 'nova', 'meter', 'boomerang', 'splat', 'beam', 'thunder', 'whale', 'comet', 'phoenix', 'fairy', 'train', 'splash', 'dragon', 'airship', 'gust', 'rainbow', 'golden', 'eruption', 'firework', 'surprise'];
-const SFX_VOL = { shot: .22, bubble: .25, ring: .5, pop: .35, flap: .3, click: .4, poof: .55, dash: .6 };
+  'shoe', 'friend', 'boing', 'nova', 'meter', 'boomerang', 'splat', 'beam', 'thunder', 'whale', 'comet', 'phoenix', 'fairy', 'train', 'splash', 'dragon', 'airship', 'gust', 'rainbow', 'golden', 'eruption', 'firework', 'surprise', 'munch', 'chime', 'pause', 'buy'];
+const SFX_VOL = { shot: .22, bubble: .25, ring: .5, pop: .35, flap: .3, click: .4, poof: .55, dash: .6, pause: .5 };
 let ambEl = null, wxEl = null, ambFile = '';
 const sbuf = {}; let sfxLoading = false, mEl = null, mCur = 0, mFile = '', mFail = {}, voiceEl = null, voiceUntil = 0, musicVol = .55;
 // iPhone/iPad Safari ignores <audio>.volume, so each player is routed through its own Web Audio gain node.
@@ -211,7 +214,7 @@ function loadFiles() {
 function playBuf(name, arg) {
   const buf = sbuf[name]; if (!buf) return false;
   const src = ac.createBufferSource(), gn = ac.createGain();
-  src.buffer = buf; src.playbackRate.value = name === 'ring' ? 1 + Math.min(arg, 10) * .035 : name === 'shot' || name === 'pop' || name === 'flap' ? .92 + Math.random() * .16 : 1;
+  src.buffer = buf; src.playbackRate.value = name === 'ring' ? 1 + Math.min(arg, 10) * .035 : name === 'chime' ? Math.pow(2, (PENTA[Math.min(arg, 10)] - 12) / 12) : name === 'shot' || name === 'pop' || name === 'flap' ? .92 + Math.random() * .16 : 1;
   gn.gain.value = SFX_VOL[name] || .7; src.connect(gn); gn.connect(sfxBus); src.start(); return true;
 }
 function voice(name) {
@@ -219,7 +222,8 @@ function voice(name) {
   if (muted || !voiceEl || (typeof opts !== 'undefined' && !opts.voice)) return;
   try { voiceEl.pause(); voiceEl.src = 'assets/audio/' + name + '.mp3'; setVol(voiceEl, 1); voiceEl.currentTime = 0; const p = voiceEl.play(); if (p) p.catch(() => {}); voiceUntil = Date.now() + 2600; voiceEl.onended = () => { voiceUntil = 0; }; } catch (e) {}
 }
-function musicFileFor(key) { return key === '' ? '' : key === 'title' ? 'music_title' : key === 'ending' ? 'music_ending' : key === 'walk' ? 'music_ch14' : key[0] === 'b' ? 'music_boss' : 'music_ch' + key; }   // the garden walk borrows the sunny Sunflower Fields song
+// The garden walk, the world map and the shop have their own songs; boss fights take turns with three chase tunes (by chapter).
+function musicFileFor(key) { return key === '' ? '' : key === 'title' || key === 'ending' || key === 'walk' || key === 'map' || key === 'shop' ? 'music_' + key : key[0] === 'b' ? 'music_boss' + ['', '2', '3'][+key.slice(1) % 3] : 'music_ch' + key; }
 function streamMusic(key) {   // returns true while a music file is handling playback
   if (!mEl) return false;
   const file = musicFileFor(key);
@@ -241,7 +245,7 @@ function streamMusic(key) {   // returns true while a music file is handling pla
 // Ambience: one looping soundscape per chapter (STAGES[ch].amb, stages.js) plus a rain layer while it rains.
 function ambienceTick() {
   if (!ambEl || typeof STAGES === 'undefined') return;
-  const S = STAGES[ch], bed = state === 'walk' ? 'amb_breeze' : S && (state === 'play' || state === 'chapter' || state === 'results') ? S.amb : '';
+  const S = STAGES[ch], bed = state === 'walk' ? 'amb_meadow' : S && (state === 'play' || state === 'chapter' || state === 'results') ? S.amb : '';
   if (bed !== ambFile) { ambFile = bed; if (bed) { ambEl.src = 'assets/audio/' + bed + '.mp3'; setVol(ambEl, 0); const p = ambEl.play(); if (p) p.catch(() => {}); } }
   const wet = state === 'play' && (wxType === 'rain' || wxType === 'storm') ? Math.min(1, wxI) : 0;
   if (wet > .05 && !muted && wxEl.paused) { if (!/wx_rain/.test(wxEl.src)) wxEl.src = 'assets/audio/wx_rain.mp3'; const p = wxEl.play(); if (p) p.catch(() => {}); }

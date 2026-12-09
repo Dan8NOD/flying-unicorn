@@ -12,7 +12,7 @@ Agents sharing this repo: read `LANES.md`; every commit must pass `tools/check.s
 Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `index.html`, `game.js` (game), `net.js` (two-device lobby/WebRTC), `sw.js` + `manifest.json` + icons (installable/offline app for Android).
 
 ## Needs a human with a real device (nothing below has been seen on screen yet)
-- Play all 12 chapters in a browser. Check speed, difficulty, readability, and that nothing is unfair (boss bolts, spikes, foe spawn rates).
+- Play all 27 chapters in a browser, including the Coral Reef sightseeing ride, then the Castle Garden walking stage. Check speed, difficulty, readability, and that nothing is unfair (boss bolts, spikes, foe spawn rates).
 - Two controllers: pad 1 steers the unicorn, pad 2 the mermaid (2 Players mode). Check the Start button (pause) and A button (tap) mapping on the Lenovo and any pads you own.
 - Two devices: needs a real network test. Host picks "2 Devices", taps "I'm hosting", sends the code; guest taps "I'm joining", pastes it, sends back the reply code. Same Wi-Fi first, then different networks (STUN only, no TURN: strict NATs may fail; a TURN server would be the fix).
 - Low-end Android (4 GB): watch frame rate. `fx` in `game.js` drops to 0 automatically below ~37 fps and halves particles/fireflies.
@@ -45,11 +45,11 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 - (done) Automated smoke tests: `osascript -l JavaScript tools/test.js` (or `node tools/test.js`). Run them after every change.
 - Optional: online play with a tiny relay server instead of copy/paste codes.
 
-## Putting it on the Google Play store (do this on the iMac or the external drive, not the small SSD)
-1. Host the folder over HTTPS (GitHub Pages works: Settings > Pages > deploy from `main`).
-2. Open https://www.pwabuilder.com, enter the Pages URL, choose Android, download the package (a Trusted Web Activity wrapper). This needs no local Android tools.
-3. Upload the `.aab` to the Play Console. A one-time developer fee applies, and new personal accounts need closed testing with several testers before production.
-4. Target 4 GB devices as the minimum; they are fine: the game uses very little memory.
+## Android packaging and website hosting
+1. GitHub Pages serves the website: Settings > Pages > deploy from `more-levels`. Dan reviews and merges PRs into that branch.
+2. Use the Capacitor project in `android/` for Google Play (`com.dancruz.pinkunicorn`), as described in "Android app for Google Play" below and `docs/google-play.md`.
+3. For a local bundle, run `npm ci` then `npm run android:bundle` on a build machine with JDK 21 and the Android SDK. Check the script's signing result; the upload key is on the Windows PC. Store uploads and submissions are Dan's steps.
+4. Check performance on a 4 GB Android device; real-device frame rate, sound and controls still need testing.
 
 ## Safety
 - No API keys are in this repo and none should be. The Meshy and ElevenLabs keys were pasted into chat sessions several times: rotate them, then update `~/.config/pink-unicorn/keys.env`.
@@ -90,7 +90,7 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 
 
 ## Android app for Google Play (2026-11-26, branch `claude/android-play`)
-- The Capacitor Android project is in `android/` (`com.dancruz.pinkunicorn`, 1.0.0, versionCode 1). Build with `npm run android:bundle`; everything is in `docs/google-play.md`. This replaces the PWABuilder plan above.
+- The Capacitor Android project is in `android/` (`com.dancruz.pinkunicorn`, 1.0.0, versionCode 1). Build with `npm run android:bundle`; everything is in `docs/google-play.md`. This is the native Android packaging path; the website is hosted separately on GitHub Pages.
 - **No purchases on Android yet.** The Characters and Weapons pages are hidden where the native `PinkStore` plugin is missing (`STORE_NATIVE` in `game.js`). `docs/google-play.md` lists what a Google Play Billing update needs.
 - 2 Devices stays hidden in the app, as on iOS, so the Android app makes no network connection.
 - The Back button closes screens, pauses a game and leaves from the title (`backButton` in `game.js`).
@@ -116,3 +116,8 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 - Ambience: Sakura Valley, Sunflower Fields, Tea Party Garden and the garden walk use `amb_meadow`; Aurora Peaks and Ice Palace use `amb_snow`.
 - Nobody has listened to the new files yet. Do that first (volume of `music_walk`, the loop points, the chime's pitch on the music flowers).
 - `sw.js` `CACHE` was not bumped (another open branch changes that line); bump it when this lands.
+
+## Codex platform handoff (2026-12-08)
+- Prepared a cleaned line-up on `codex/lineup-1208` from PR #12 head `d351e2e`, removing only the rejected pricing proposal. Prices remain characters $4.99, weapons $2.99, bundle $9.99.
+- `codex/docs-refresh-1208` follows that branch with the chapter, Capacitor Android and Pages guidance above, plus the platform ownership note in `LANES.md`.
+- Dan still chooses the merge and audio, confirms the broader Steam-priority pause, and handles device listening/playtests, privacy checks and store steps. Nothing was merged, uploaded or submitted by Codex.

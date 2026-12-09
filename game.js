@@ -410,7 +410,7 @@ function backButton() {
   if (gate) { gate = null; return true; }
   if (settingsOpen) { settingsOpen = false; return true; }
   if (state === 'shop' || state === 'stickers' || state === 'map') { state = 'title'; shopPage = 'looks'; return true; }
-  if (playing()) { paused = !paused; return true; }
+  if (playing()) { if (!trans) paused = !paused; return true; }
   if (state === 'over' && !trans) { toTitle(); return true; }
   return state !== 'title';
 }
@@ -440,7 +440,7 @@ addEventListener('keydown', e => {
     if (e.key >= '1' && e.key <= String(MENU.length)) { sel = +e.key - 1; press(); }
   }
   if (e.key === 'Backspace' && pauseQuit()) return;
-  if (e.key === 'p' || e.key === 'Escape') paused = !paused && playing();
+  if (!trans && !e.repeat && (e.key === 'p' || e.key === 'Escape')) paused = !paused && playing();
   if (state === 'walk' && !paused && (e.key === 'ArrowUp' || e.key === 'w')) { if (!e.repeat) walkJump(); return; }
   if (state === 'play' && !paused && (e.key === 'z' || e.key === 'Enter')) { nova(); return; }
   if (state === 'play' && !paused && (e.key === ' ' || e.key === 'Shift' || e.key === 'x' || e.key === 'q')) {   // dash (local 2P: Q dashes player 2)
@@ -493,10 +493,10 @@ cv.addEventListener('pointerdown', e => {
   if (paused && Math.abs(x - W / 2) < 80 && y > 412 && y < 450 && pauseQuit()) return;   // Menu button on the pause panel
   if (state === 'play' && paused && mode !== 'guest' && settingsTap(x, y)) return;
   if (state === 'over' && Math.abs(x - W / 2) < 80 && y > H - 74 && y < H - 22) { toTitle(); return; }   // Menu button
-  if ((state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
+  if (!trans && (state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
   if ((state === 'walk' || state === 'bonus') && paused && settingsTap(x, y)) return;
   if (state === 'play') {   // on-screen pause / mute buttons for touch screens
-    if (Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
+    if (!trans && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
     if (Math.hypot(x - (W - 94), y - (H - 34)) < 24) { toggleMute(); return; }
     if (Math.hypot(x - 44, y - (H - 44)) < 30) { nova(); return; }   // Sparkle Meter button
   }
@@ -599,7 +599,7 @@ function pollPads() {
     if (cur.a && !prev.a) press();
     if (cur.nova && !prev.nova && state === 'play') nova();
     if (cur.dash && !prev.dash && state === 'play') { const p = mode === 'guest' ? null : players[i]; if (p) dash(p); else net.sendR('{"p":3}'); }
-    if (cur.s && !prev.s) { if (playing()) paused = !paused; else press(); }
+    if (cur.s && !prev.s && !trans) { if (playing()) paused = !paused; else press(); }
     padPrev[gp.index] = cur;
   });
 }

@@ -31,6 +31,7 @@ Agents meet through GitHub: fetch before you start, branch per topic, say what y
 5. Leave a short note in `NEXT-STEPS.md` when you stop, so the next agent can pick up.
 
 ## Crossings
+- Codex overnight 2026-12-08: user-authorized more-levels polish adds the missing Castle Garden map PNG and munch MP3; small `game.js` / `audio.js` wiring and pause fixes. Privacy/support text clarified. No pricing, store listing, product IDs, privacy settings or native configuration changed.
 - Claude added the iOS app (`ios/`, `package.json`, `capacitor.config.json`, `tools/stage-www.mjs`), `privacy.html` / `support.html` and the store listing, copied from Bible Story Pals (platform lane). `net.js` is untouched; 2 Devices is only hidden in the iOS app.
 - Claude added PC/itch.io support (fullscreen, desktop hints, `tools/package-itch.sh`, `ITCH.md`) and iOS home-screen tags in `index.html` / `manifest.json` (platform lane).
 - Claude added the character store: `ios/App/App/PinkStorePlugin.swift` (StoreKit) and its project entry, on branch `ios/store-preview` (platform lane).

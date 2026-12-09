@@ -226,3 +226,4 @@ for (const name of Object.keys(tests)) {
 }
 console.log(failed ? failed + ' test(s) failed' : 'all tests passed');
 if (failed) { if (isNode) process.exit(1); else throw new Error('tests failed'); }
+if (isNode) require('./test-controls.js');

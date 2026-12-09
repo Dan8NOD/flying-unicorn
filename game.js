@@ -253,6 +253,15 @@ function settingsTap(x, y) {   // rows of the settings panel; returns true if th
   }
   return false;
 }
+// Both stores want the privacy policy linked inside the app: a button on the title screen's Settings panel.
+// Each app links the page its store listing names. In the apps, Capacitor opens an outside address in the phone's browser.
+const PRIVACY_URL = ANDROID_APP ? 'https://dan8nod.github.io/fatcatcruz-privacy/pink-unicorn.html' : 'https://dan8nod.github.io/flying-unicorn/privacy.html';
+function privacyTap(x, y) {
+  if (Math.abs(x - W / 2) > 80 || y < 412 || y > 450) return false;
+  sfx('click');
+  try { if (NATIVE_APP) window.location.href = PRIVACY_URL; else window.open(PRIVACY_URL, '_blank', 'noopener'); } catch (e) {}
+  return true;
+}
 // ---- isometric world map: one floating island per chapter along a rainbow path; drag to scroll, tap to fly there ----
 let mapX = 0, mapDrag = null;
 const isoPos = i => ({ x: 150 + i * 178, y: 270 + Math.sin(i * 1.1) * 70 + (i % 2 ? 16 : -16) });
@@ -386,8 +395,9 @@ function drawSettings(title) {
     g.textAlign = 'right'; g.fillText(vals[k === 'full' ? +isFull() : opts[k]], W / 2 + 186, y + 7);
   });
   const quit = title === 'Paused' && mode !== 'guest';   // a way back to the title screen without losing every heart
-  if (quit) { panel(W / 2 - 80, 414, 160, 34, 17, lg(0, 414, 0, 448, '#c27ab0', '#7a1a63'), '#fff'); txt('Menu', W / 2, 437, 17, '#fff'); }
-  g.font = 'bold 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7a1a63'; g.fillText('Tap a row to change it · tap outside to close', W / 2, quit ? 468 : 456);
+  const priv = title === 'Settings';   // the privacy policy link (privacyTap), on the title screen only
+  if (quit || priv) { panel(W / 2 - 80, 414, 160, 34, 17, lg(0, 414, 0, 448, '#c27ab0', '#7a1a63'), '#fff'); txt(quit ? 'Menu' : 'Privacy policy', W / 2, 437, 17, '#fff'); }
+  g.font = 'bold 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7a1a63'; g.fillText('Tap a row to change it · tap outside to close', W / 2, quit || priv ? 468 : 456);
 }
 const playing = () => state === 'play' || state === 'walk' || state === 'bonus';
 function pauseQuit() {   // the Menu button on the pause panel (also Backspace, and B or Back on a gamepad)
@@ -478,7 +488,7 @@ cv.addEventListener('pointerdown', e => {
     who.lastTap = now;
   }
   if (state === 'title' && !trans) {
-    if (settingsOpen) { if (!settingsTap(x, y)) settingsOpen = false; return; }
+    if (settingsOpen) { if (!privacyTap(x, y) && !settingsTap(x, y)) settingsOpen = false; return; }
     if (Math.hypot(x - (W - 40), y - 40) < 24) { settingsOpen = true; audio(); sfx('click'); return; }
     if (y > 452 && y < 484) { if (x < W / 2 - 150) startCh = Math.max(0, startCh - 1); else if (x > W / 2 + 150) startCh = Math.min(reached, startCh + 1); else { openMap(); return; } }
     if (x < 220 && y > 488) { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); return; }

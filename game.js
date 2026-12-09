@@ -148,7 +148,7 @@ function storeOwned(pids) {   // pids: every product the store says this family 
   if (gear && !paid.includes(gear)) { gear = ''; saveOpt('pinkUnicornGear', ''); }
   storeFinish(pids);
 }
-function storeRefresh() {
+function storeRefresh() {   // at launch (end of this file), when the app comes back to the front, and when a paid page opens
   if (!NATIVE_APP) return;
   storeCall('products', { ids: [...STORE_ITEMS, BUNDLE].map(h => h.pid) }).then(r => { storePrices = r.prices || {}; storeTest = !!r.testMode; storeReady = true; }, () => { storeReady = true; });
   storeCall('owned').then(r => storeOwned(r.ids || []), () => {});   // no answer (offline): keep the cached list
@@ -172,9 +172,9 @@ function storeRestore() {
   storeBusy = true; shopMsg = 'Restoring purchases...'; shopMsgT = 600;
   storeCall('restore').then(r => { storeBusy = false; storeOwned(r.ids || []); shopMsg = paid.length ? 'Purchases restored!' : 'No purchases to restore'; shopMsgT = 150; }, () => { storeBusy = false; shopMsg = `Could not reach ${STORE_NAME}`; shopMsgT = 150; });
 }
-// Every launch: ask the store what is owned. This is how a purchase the app missed arrives (the app was closed during the
-// purchase, a pending payment cleared later, or the app was reinstalled), and how it gets acknowledged in time.
-if (STORE_NATIVE) storeRefresh();
+// Every launch (storeRefresh() at the end of this file) asks the store what is owned. This is how a purchase the app missed
+// arrives (the app was closed during the purchase, a pending payment cleared later, or the app was reinstalled), and how it
+// gets acknowledged in time.
 const heroPrice = h => storePrices[h.pid] || (NATIVE_APP && !storeTest ? '' : h.price);
 function openGate(h) {   // grown-ups only: a small times table before any purchase
   const a = 6 + (Math.random() * 4 | 0), b = 6 + (Math.random() * 4 | 0), good = a * b;
@@ -392,7 +392,7 @@ function drawSettings(title) {
 const playing = () => state === 'play' || state === 'walk' || state === 'bonus';
 function pauseQuit() {   // the Menu button on the pause panel (also Backspace, and B or Back on a gamepad)
   if (!paused || !playing() || mode === 'guest' || trans) return false;
-  paused = false; saveBest(); saveShop(); toTitle(); return true;
+  saveBest(); saveShop(); toTitle(); return true;   // stays paused behind the curtain; toTitle unpauses
 }
 const touchUI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // phones/tablets vs computers
 function isFull() { return typeof document !== 'undefined' && !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -410,7 +410,7 @@ function backButton() {
   if (gate) { gate = null; return true; }
   if (settingsOpen) { settingsOpen = false; return true; }
   if (state === 'shop' || state === 'stickers' || state === 'map') { state = 'title'; shopPage = 'looks'; return true; }
-  if (playing()) { paused = !paused; return true; }
+  if (playing()) { if (!trans) paused = !paused; return true; }
   if (state === 'over' && !trans) { toTitle(); return true; }
   return state !== 'title';
 }
@@ -440,7 +440,7 @@ addEventListener('keydown', e => {
     if (e.key >= '1' && e.key <= String(MENU.length)) { sel = +e.key - 1; press(); }
   }
   if (e.key === 'Backspace' && pauseQuit()) return;
-  if (e.key === 'p' || e.key === 'Escape') paused = !paused && playing();
+  if (!trans && !e.repeat && (e.key === 'p' || e.key === 'Escape')) paused = !paused && playing();
   if (state === 'walk' && !paused && (e.key === 'ArrowUp' || e.key === 'w')) { if (!e.repeat) walkJump(); return; }
   if (state === 'play' && !paused && (e.key === 'z' || e.key === 'Enter')) { nova(); return; }
   if (state === 'play' && !paused && (e.key === ' ' || e.key === 'Shift' || e.key === 'x' || e.key === 'q')) {   // dash (local 2P: Q dashes player 2)
@@ -493,10 +493,10 @@ cv.addEventListener('pointerdown', e => {
   if (paused && Math.abs(x - W / 2) < 80 && y > 412 && y < 450 && pauseQuit()) return;   // Menu button on the pause panel
   if (state === 'play' && paused && mode !== 'guest' && settingsTap(x, y)) return;
   if (state === 'over' && Math.abs(x - W / 2) < 80 && y > H - 74 && y < H - 22) { toTitle(); return; }   // Menu button
-  if ((state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
+  if (!trans && (state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
   if ((state === 'walk' || state === 'bonus') && paused && settingsTap(x, y)) return;
   if (state === 'play') {   // on-screen pause / mute buttons for touch screens
-    if (Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
+    if (!trans && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
     if (Math.hypot(x - (W - 94), y - (H - 34)) < 24) { toggleMute(); return; }
     if (Math.hypot(x - 44, y - (H - 44)) < 30) { nova(); return; }   // Sparkle Meter button
   }
@@ -599,7 +599,7 @@ function pollPads() {
     if (cur.a && !prev.a) press();
     if (cur.nova && !prev.nova && state === 'play') nova();
     if (cur.dash && !prev.dash && state === 'play') { const p = mode === 'guest' ? null : players[i]; if (p) dash(p); else net.sendR('{"p":3}'); }
-    if (cur.s && !prev.s) { if (playing()) paused = !paused; else press(); }
+    if (cur.s && !prev.s && !trans) { if (playing()) paused = !paused; else press(); }
     padPrev[gp.index] = cur;
   });
 }
@@ -623,7 +623,7 @@ function start(c, fresh) {
     sfx('start');
   }, `Chapter ${c + 1} · ${CHAPTERS[c].name}`);
 }
-function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; }, 'Pink Unicorn'); }
+function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; paused = false; }, 'Pink Unicorn'); }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('pinkUnicornBest', best); } catch (e) {} } }
 function hurt(p = uni) {
   if (p.flash > 0 || p.shield > 0 || p.dash > 0 || p.stompInv > 0) return;

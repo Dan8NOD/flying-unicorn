@@ -88,3 +88,31 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 - 16 stickers (`STICKERS` in `game.js`), saved in `pinkUnicornStickers`, with a pop-up (`toast`) and `vo_u_sticker`. Art reuses existing sprites, so no Meshy credits. `stickerCheck` awards what old saves already earned, silently.
 - Daily gift: one per calendar day, `GIFTS` rings on a 7-day cycle. The day count deliberately never resets, because this is a kids' game and shouldn't punish a missed day. Keys: B book, G gift, Esc back from book and shop.
 
+
+## Android app for Google Play (2026-11-26, branch `claude/android-play`)
+- The Capacitor Android project is in `android/` (`com.dancruz.pinkunicorn`, 1.0.0, versionCode 1). Build with `npm run android:bundle`; everything is in `docs/google-play.md`. This replaces the PWABuilder plan above.
+- **No purchases on Android yet.** The Characters and Weapons pages are hidden where the native `PinkStore` plugin is missing (`STORE_NATIVE` in `game.js`). `docs/google-play.md` lists what a Google Play Billing update needs.
+- 2 Devices stays hidden in the app, as on iOS, so the Android app makes no network connection.
+- The Back button closes screens, pauses a game and leaves from the title (`backButton` in `game.js`).
+- `tools/check.sh` now runs with Node where there is no `osascript` (Windows, Linux).
+- Signed bundle 1.0.0 (1) was uploaded to Google Play internal testing. **Nobody has run it on a device.**
+
+## Holiday weekend ship-ready pass (2026-11-26, branch `weekend/ship-ready`)
+- **Prices:** free to download, every product $2 to $10. Characters $4.99, weapons $2.99 (were $1.99), Sparkle Bundle $9.99 (was $19.99). Same nine product IDs. One list: `docs/product-sheet.md`; a test keeps `game.js` and both listings in step with it.
+- **Google Play Billing is written** (`PinkStorePlugin.java`, `PlayReceipt.java`) and compiles, but **no purchase has been tested**, so the Android shop is still gated (`pinkStoreBilling=false` in `android/gradle.properties`). Steps to turn it on: `docs/google-play.md`, "Turning purchases on".
+- **Both apps** now ask the store what is owned at every launch (reinstall brings purchases back without a tap) and call `finish` after an unlock is saved.
+- **Game fixes:** a Menu button on the pause panel (before, the only way back to the title was to lose every heart); P, Esc and a controller's Start now pause the bonus round and the garden; settings rows work while the bonus round is paused; leaving the app pauses the bonus round and the garden too; Android Back and a controller's Back leave Game Over; a controller can pick the chapter, open the map (Y) and fly there.
+- **Builds:** iOS build number is 2, Android versionCode is 2. The Android upload key is only on the Windows PC, so there is no signed bundle from this Mac. `android/gradlew` was not executable on a Mac (committed from Windows); fixed.
+- **Still open:** a real device has still never run either app. Controller-only use of the shop, stickers, gift and settings (needed for Steam: `docs/steam.md`). Store screenshots and the Play feature graphic. The Android privacy page in the other repo must mention Google Play purchases before billing goes live.
+
+## Store-ready pass (2026-12-04, branch `claude/store-ready-1204`)
+- **Store screenshots made**, real gameplay from the game in headless Chrome with a Capacitor stand-in and an autopilot (not a Simulator or device): App Store iPhone 6.9" (2868 × 1320), iPhone 6.3" (2622 × 1206) and iPad 13" (2752 × 2064), 6 each in `previews/app-store/`. Google Play: 8 phone (1920 × 1080), 6 tablet (3840 × 2160) and the 1024 × 500 feature graphic in `previews/google-play/`, alt text in its `README.md`. The game is 16:9, so the Apple sets have plum bars like the app has on those screens. Every shot is the game's 1920 × 1080 frame, enlarged for the Apple sets (about 1.22× iPhone 6.9", 1.12× iPhone 6.3", 1.43× iPad) and 2× for the Play tablet set, so those are softer than native captures; on iPad a quarter of each shot is bars.
+- **Privacy policy button** in the title screen's Settings panel (`privacyTap` in `game.js`). Each build opens the page its store listing names: the Android app the `fatcatcruz-privacy` page, iOS and web `privacy.html`. Test: "privacy policy: a button in Settings ...". **The live `privacy.html` is still the `more-levels` copy** (checked 2026-12-04): it says the game is "made for all ages, including young children" and names only Apple purchases. Until the PRs are merged into `more-levels` (the branch Pages serves), the button on iOS and the web opens that old text. Before the App Store submission merge at least #5 (the 13+ wording; the Google Play line comes with #7), better the whole stack, then re-open the live page and check for the 13+ wording and the Google Play line.
+- **Still open:** the 1024 App Store icon is the 512 upscaled; nobody has run either app on a device or Simulator; the Data safety answer with the Billing Library compiled in (note in `docs/google-play-listing.md`); the `fatcatcruz-privacy` page does not mention the `com.android.vending.BILLING` permission the library adds.
+
+## More music and sounds (2026-12-06, `claude/unicorn-audio-1206`)
+- New files: `music_walk` (Castle Garden), `music_map` (World Map), `music_shop` (shop), `music_boss2` / `music_boss3`, `sfx_munch`, `sfx_chime`, `sfx_pause`, `sfx_buy`, `amb_meadow`, `amb_snow`. Costs and take notes: `docs/audio-ledger.md`.
+- `audio.js`: bosses take turns with three tunes (`chapter % 3`); the pause sound plays from `music()` whenever `paused` turns on, so no pause code in `game.js` changed; music flowers pitch the chime file by note. Every new sound keeps a synth fallback.
+- Ambience: Sakura Valley, Sunflower Fields, Tea Party Garden and the garden walk use `amb_meadow`; Aurora Peaks and Ice Palace use `amb_snow`.
+- Nobody has listened to the new files yet. Do that first (volume of `music_walk`, the loop points, the chime's pitch on the music flowers).
+- `sw.js` `CACHE` was not bumped (another open branch changes that line); bump it when this lands.

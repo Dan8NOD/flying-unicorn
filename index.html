@@ -30,7 +30,7 @@
   addEventListener('contextmenu', e => e.preventDefault());
   // Pause when a phone is turned upright (the rotate screen covers the game).
   const upright = matchMedia('(orientation: portrait) and (pointer: coarse)');
-  if (upright.addEventListener) upright.addEventListener('change', e => { if (e.matches && (state === 'play' || state === 'bonus')) paused = true; });
+  if (upright.addEventListener) upright.addEventListener('change', e => { if (e.matches && (state === 'play' || state === 'bonus' || state === 'walk')) paused = true; });
   // Offline cache only when the game is its own page (not inside an itch.io / embed frame).
   const framed = window.self !== window.top, nativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !framed && !nativeApp) navigator.serviceWorker.register('sw.js').catch(() => {});

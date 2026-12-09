@@ -183,8 +183,8 @@ function music() {
 // Effects are decoded once into buffers (needs http/https; on file:// the synth versions play).
 // Voices play through one <audio> element and duck the music while someone talks.
 const FILE_SFX = ['shot', 'bubble', 'ring', 'heart', 'power', 'shield', 'hurt', 'pop', 'poof', 'bossHit', 'warn', 'boss', 'win', 'bomb', 'flap', 'dash', 'start', 'click', 'over',
-  'shoe', 'friend', 'boing', 'nova', 'meter', 'boomerang', 'splat', 'beam', 'thunder', 'whale', 'comet', 'phoenix', 'fairy', 'train', 'splash', 'dragon', 'airship', 'gust', 'rainbow', 'golden', 'eruption', 'firework', 'surprise'];
-const SFX_VOL = { shot: .22, bubble: .25, ring: .5, pop: .35, flap: .3, click: .4, poof: .55, dash: .6 };
+  'shoe', 'friend', 'boing', 'nova', 'meter', 'boomerang', 'splat', 'beam', 'thunder', 'whale', 'comet', 'phoenix', 'fairy', 'train', 'splash', 'dragon', 'airship', 'gust', 'rainbow', 'golden', 'eruption', 'firework', 'surprise', 'munch'];
+const SFX_VOL = { shot: .22, bubble: .25, ring: .5, pop: .35, flap: .3, click: .4, poof: .55, dash: .6, munch: .45 };
 let ambEl = null, wxEl = null, ambFile = '';
 const sbuf = {}; let sfxLoading = false, mEl = null, mCur = 0, mFile = '', mFail = {}, voiceEl = null, voiceUntil = 0, musicVol = .55;
 // iPhone/iPad Safari ignores <audio>.volume, so each player is routed through its own Web Audio gain node.

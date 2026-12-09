@@ -243,7 +243,7 @@ let mapX = 0, mapDrag = null;
 const isoPos = i => ({ x: 150 + i * 178, y: 270 + Math.sin(i * 1.1) * 70 + (i % 2 ? 16 : -16) });
 const MAP_W = () => isoPos(NCH).x + 150;   // one extra island at the end: the Castle Garden walk
 function centerMap() { mapX = Math.max(0, Math.min(MAP_W() - W, isoPos(startCh).x - W / 2)); }
-function openMap() { state = 'map'; centerMap(); for (let i = 0; i < NCH; i++) loadArt('isle_' + i); ['tree_apple', 'pal_bunny', 'food_cupcake'].forEach(loadArt); audio(); sfx('click'); }
+function openMap() { state = 'map'; centerMap(); for (let i = 0; i <= NCH; i++) loadArt('isle_' + i); ['tree_apple', 'pal_bunny', 'food_cupcake'].forEach(loadArt); audio(); sfx('click'); }
 function mapPlay(i) { if (i > reached) return; startCh = i; if (sel > 1) sel = 0; chooseMode(); }
 function mapTap(x, y) {
   if (y > H - 64 && Math.abs(x - W / 2) < 80) { state = 'title'; sfx('click'); return; }
@@ -279,7 +279,7 @@ function drawMap() {
     g.beginPath(); g.moveTo(a.x, a.y + 30); g.bezierCurveTo(a.x + 80, a.y + 70, p.x - 80, p.y + 70, p.x, p.y + 30); g.stroke(); if (g.setLineDash) g.setLineDash([]);
     g.fillStyle = 'rgba(60,20,80,.18)'; g.beginPath(); g.ellipse(p.x, p.y + 78, 58, 12, 0, 0, 7); g.fill();
     g.globalAlpha = walkOpen ? 1 : .45;
-    {   // a little garden island built from the garden's own sprites
+    if (!spr('isle_27', p.x, p.y + bob, 150)) {   // garden sprites remain the fallback
       const y = p.y + bob; g.fillStyle = '#8f7f8f'; g.beginPath(); g.moveTo(p.x - 62, y + 6); g.lineTo(p.x - 30, y + 58); g.lineTo(p.x + 8, y + 72); g.lineTo(p.x + 40, y + 52); g.lineTo(p.x + 64, y + 6); g.closePath(); g.fill();
       g.fillStyle = '#a99aa8'; g.beginPath(); g.moveTo(p.x - 62, y + 6); g.lineTo(p.x - 30, y + 58); g.lineTo(p.x + 2, y + 40); g.lineTo(p.x + 64, y + 6); g.closePath(); g.fill();
       g.fillStyle = '#6cc552'; g.beginPath(); g.ellipse(p.x, y + 4, 68, 30, 0, 0, 7); g.fill(); g.fillStyle = '#9be36e'; g.beginPath(); g.ellipse(p.x, y, 64, 25, 0, 0, 7); g.fill();
@@ -407,7 +407,7 @@ addEventListener('keydown', e => {
     if (e.key === 'e') { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); }
     if (e.key >= '1' && e.key <= String(MENU.length)) { sel = +e.key - 1; press(); }
   }
-  if (e.key === 'p' || e.key === 'Escape') paused = !paused && (state === 'play' || state === 'walk');
+  if ((e.key === 'p' || e.key === 'Escape') && !e.repeat) paused = !paused && (state === 'play' || state === 'bonus' || state === 'walk');
   if (state === 'walk' && !paused && (e.key === 'ArrowUp' || e.key === 'w')) { if (!e.repeat) walkJump(); return; }
   if (state === 'play' && !paused && (e.key === 'z' || e.key === 'Enter')) { nova(); return; }
   if (state === 'play' && !paused && (e.key === ' ' || e.key === 'Shift' || e.key === 'x' || e.key === 'q')) {   // dash (local 2P: Q dashes player 2)
@@ -457,10 +457,9 @@ cv.addEventListener('pointerdown', e => {
   if (state === 'shop') { shopTap(x, y); return; }
   if (state === 'stickers') { stickerTap(x, y); return; }
   if (state === 'map') { mapDrag = { x, mx: mapX, moved: false }; return; }
-  if (state === 'play' && paused && mode !== 'guest' && settingsTap(x, y)) return;
+  if ((state === 'play' || state === 'bonus' || state === 'walk') && paused && mode !== 'guest' && settingsTap(x, y)) return;
   if (state === 'over' && Math.abs(x - W / 2) < 80 && y > H - 74 && y < H - 22) { toTitle(); return; }   // Menu button
   if ((state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
-  if (state === 'walk' && paused && settingsTap(x, y)) return;
   if (state === 'play') {   // on-screen pause / mute buttons for touch screens
     if (Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
     if (Math.hypot(x - (W - 94), y - (H - 34)) < 24) { toggleMute(); return; }
@@ -556,7 +555,7 @@ function pollPads() {
     if (cur.a && !prev.a) press();
     if (cur.nova && !prev.nova && state === 'play') nova();
     if (cur.dash && !prev.dash && state === 'play') { const p = mode === 'guest' ? null : players[i]; if (p) dash(p); else net.sendR('{"p":3}'); }
-    if (cur.s && !prev.s) { if (state === 'play') paused = !paused; else press(); }
+    if (cur.s && !prev.s) { if (state === 'play' || state === 'bonus' || state === 'walk') paused = !paused; else press(); }
     padPrev[gp.index] = cur;
   });
 }
@@ -2218,6 +2217,6 @@ function frame(now) {
   if (acc > STEP * 2) acc = 0;
   if (n) draw();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') paused = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'play' || state === 'bonus' || state === 'walk')) paused = true; });
 requestAnimationFrame(frame);
 storeRefresh();

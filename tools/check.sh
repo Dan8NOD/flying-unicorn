@@ -17,7 +17,7 @@ else
 for f in game.js stages.js audio.js net.js sw.js; do
   osascript -l JavaScript -e "ObjC.import('Foundation'); var s=\$.NSString.stringWithContentsOfFileEncodingError('$PWD/$f',4,null).js; try { new Function(s); '' } catch(e) { 'SYNTAX $f: ' + e }" | grep SYNTAX && fail=1
 done
-osascript -l JavaScript tools/test.js 2>&1 | grep -E "FAIL|failed" && fail=1
+if ! out=$(osascript -l JavaScript tools/test.js 2>&1); then printf '%s\n' "$out"; echo "TESTS: osascript tools/test.js did not pass"; fail=1; fi
 fi
 if git grep -nE "msy_[A-Za-z0-9]{20,}|sk_[a-f0-9]{30,}" -- . ':!tools/check.sh' >/dev/null 2>&1; then echo "KEYS: an API key is in a tracked file"; fail=1; fi
 big=$(git ls-files -z | xargs -0 ls -l 2>/dev/null | awk '$5 > 1572864 {print $9}')

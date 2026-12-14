@@ -214,6 +214,13 @@ const tests = {
     sel = 2; press(); return [noNet, noFull, run === true && mode === 'solo'];`, 3, { Capacitor: { isNativePlatform: () => true } }],
   'web: 2 Devices and Rainbow Run keep their menu rows': [`
     return [MENU.length === 4 && MENU[2].startsWith('2 Devices'), SETTING_ROWS.some(r => r[0] === 'full')];`, 2],
+  'audio: walk, map and shop songs, three boss tunes by chapter, new effect files and ambience beds': [`
+    const own = ['walk', 'map', 'shop'].every(k => musicFileFor(k) === 'music_' + k), old = musicFileFor('title') === 'music_title' && musicFileFor('7') === 'music_ch7' && musicFileFor('') === '';
+    const bosses = [0, 1, 2, 26].map(c => musicFileFor('b' + c)).join() === 'music_boss,music_boss2,music_boss3,music_boss3';
+    const files = ['munch', 'chime', 'pause', 'buy'].every(n => FILE_SFX.includes(n));
+    const beds = STAGES[14].amb === 'amb_meadow' && STAGES[21].amb === 'amb_snow' && STAGES.length === CHAPTERS.length && STAGES.every(s => /^amb_[a-z]+$/.test(s.amb));
+    const synth = ['map', 'shop'].every(k => makeSong('title', k.length * 7 + 3, false).len > 0);
+    return [own, old, bosses, files, beds, synth];`, 6],
 };
 
 let failed = 0;

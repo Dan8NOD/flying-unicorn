@@ -88,3 +88,10 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 - 16 stickers (`STICKERS` in `game.js`), saved in `pinkUnicornStickers`, with a pop-up (`toast`) and `vo_u_sticker`. Art reuses existing sprites, so no Meshy credits. `stickerCheck` awards what old saves already earned, silently.
 - Daily gift: one per calendar day, `GIFTS` rings on a 7-day cycle. The day count deliberately never resets, because this is a kids' game and shouldn't punish a missed day. Keys: B book, G gift, Esc back from book and shop.
 
+
+## More music and sounds (2026-12-06, `claude/unicorn-audio-1206`)
+- New files: `music_walk` (Castle Garden), `music_map` (World Map), `music_shop` (shop), `music_boss2` / `music_boss3`, `sfx_munch`, `sfx_chime`, `sfx_pause`, `sfx_buy`, `amb_meadow`, `amb_snow`. Costs and take notes: `docs/audio-ledger.md`.
+- `audio.js`: bosses take turns with three tunes (`chapter % 3`); the pause sound plays from `music()` whenever `paused` turns on, so no pause code in `game.js` changed; music flowers pitch the chime file by note. Every new sound keeps a synth fallback.
+- Ambience: Sakura Valley, Sunflower Fields, Tea Party Garden and the garden walk use `amb_meadow`; Aurora Peaks and Ice Palace use `amb_snow`.
+- Nobody has listened to the new files yet. Do that first (volume of `music_walk`, the loop points, the chime's pitch on the music flowers).
+- `sw.js` `CACHE` was not bumped (another open branch changes that line); bump it when this lands.

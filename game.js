@@ -432,6 +432,7 @@ addEventListener('keydown', e => {
   const key = keyOf(e); keys[key] = true;
   if (key === 'm') toggleMute();
   if (key === 'f' && !NATIVE_APP) toggleFullscreen();
+  if (state === 'title' && settingsOpen) { if (key === 'Escape' || key === 'Enter' || key === ' ') settingsOpen = false; return; }   // the menu behind the panel stays put
   if ((state === 'stickers' || state === 'shop') && key === 'Escape') { gate = null; state = 'title'; return; }
   if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && key === 'b') openStickers();
   if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && key === 'g') openGift();
@@ -515,6 +516,7 @@ cv.addEventListener('pointerdown', e => {
 });
 function press() {
   audio();
+  if (state === 'title' && settingsOpen) { settingsOpen = false; return; }   // gamepad A or Start
   if (mode === 'guest') { net.sendR('{"p":1}'); return; }
   if (trans) return;
   if (paused) { paused = false; return; }

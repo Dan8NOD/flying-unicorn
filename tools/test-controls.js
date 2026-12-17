@@ -81,3 +81,15 @@ document.hidden = false; emit(events, 'visibilitychange');
 assert.equal(run('log.pop()'), 'resume', 'sound resumes with the tab');
 run('ac = mEl = voiceEl = ambEl = wxEl = null');
 console.log('PASS hidden tab is silent');
+// Title Settings: Escape, Enter, Space and gamepad A close the panel and start nothing; other keys leave the menu alone.
+run("state = 'title'; paused = false; trans = null; sel = 0; easy = false;");
+for (const key of ['Escape', 'Enter', ' ']) {
+  run('settingsOpen = true'); emit(events, 'keydown', { key, repeat: false });
+  assert.equal(run('settingsOpen || !!trans'), false, JSON.stringify(key) + ' only closes Settings');
+}
+run('settingsOpen = true'); pad.buttons[0].pressed = true; run('pollPads()'); pad.buttons[0].pressed = false; run('pollPads()');
+assert.equal(run('settingsOpen || !!trans'), false, 'gamepad A only closes Settings');
+run('settingsOpen = true'); for (const key of ['ArrowDown', 'e', '2']) emit(events, 'keydown', { key, repeat: false });
+assert.equal(run('settingsOpen && sel === 0 && !easy && !trans'), true, 'menu keys wait behind Settings');
+run('settingsOpen = false');
+console.log('PASS title Settings panel keys');

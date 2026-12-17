@@ -88,7 +88,6 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 - 16 stickers (`STICKERS` in `game.js`), saved in `pinkUnicornStickers`, with a pop-up (`toast`) and `vo_u_sticker`. Art reuses existing sprites, so no Meshy credits. `stickerCheck` awards what old saves already earned, silently.
 - Daily gift: one per calendar day, `GIFTS` rings on a 7-day cycle. The day count deliberately never resets, because this is a kids' game and shouldn't punish a missed day. Keys: B book, G gift, Esc back from book and shop.
 
-
 ## Android app for Google Play (2026-11-26, branch `claude/android-play`)
 - The Capacitor Android project is in `android/` (`com.dancruz.pinkunicorn`, 1.0.0, versionCode 1). Build with `npm run android:bundle`; everything is in `docs/google-play.md`. This is the native Android packaging path; the website is hosted separately on GitHub Pages.
 - **No purchases on Android yet.** The Characters and Weapons pages are hidden where the native `PinkStore` plugin is missing (`STORE_NATIVE` in `game.js`). `docs/google-play.md` lists what a Google Play Billing update needs.
@@ -121,3 +120,16 @@ Read `README.md` first. Everything is plain JS + canvas, no build step. Files: `
 - Prepared a cleaned line-up on `codex/lineup-1208` from PR #12 head `d351e2e`, removing only the rejected pricing proposal. Prices remain characters $4.99, weapons $2.99, bundle $9.99.
 - `codex/docs-refresh-1208` follows that branch with the chapter, Capacitor Android and Pages guidance above, plus the platform ownership note in `LANES.md`.
 - Dan still chooses the merge and audio, confirms the broader Steam-priority pause, and handles device listening/playtests, privacy checks and store steps. Nothing was merged, uploaded or submitted by Codex.
+
+## Overnight polish (Codex, 2026-12-08)
+- Added `assets/img/isle_27.png` (Meshy nano-banana, 3 credits) to the Castle Garden world-map entry, retaining the sprite-built fallback. Added `assets/audio/sfx_munch.mp3` (ElevenLabs eleven_text_to_sound_v2, 1 second, 11 billed credits) to the existing effects loader; garden treats already call `sfx('munch')`. Prompts/task and cost details: `docs/overnight-1208-assets.json`. Raw Meshy output is archived in the overnight shared directory under `pink-unicorn-1208-assets/`.
+- Bonus rounds now pause with P/Escape and controller Start; the garden also pauses behind the portrait overlay. Backgrounding pauses all three playable modes. Holding a pause key no longer repeatedly toggles. Paused bonus-round sound settings now respond to taps.
+- Updated privacy/support prose to reflect local saves, StoreKit product/ownership/purchase/restore requests, hosting logs, WebRTC connection codes and email support. No privacy configuration or store listing changed. **Daniel:** the existing draft `docs/app-store-listing.md` still says the app makes no network requests; reconcile that draft's privacy explanation with StoreKit before submission. Pricing was left untouched.
+- Validation: `npm test` passes all 26 existing smoke cases plus the new input/clock regression checks (`tools/test-controls.js`, automatically included by Node). `tools/check.sh`, JS parse checks, asset size checks, MP3 decoding and `node tools/stage-www.mjs` passed. No native sync/build or purchase was attempted.
+- Visual/device checks still needed: sandboxed WebKit screenshot evaluation failed; headless Chrome exited at launch, and the browser-access host was unavailable. Generated PNG was inspected directly and the MP3 decoded successfully, but rendered map placement, listening/volume balance, iPhone/iPad rotation and real controllers need a hands-on pass. Also test native purchase/restore and two devices on a real network.
+
+## Combined overnight build (Claude, 2026-12-17, local branch `claude/overnight-1217`)
+- `more-levels` plus #14, #15 and #16 in one local branch for a playtest. Not pushed.
+- Both #14 and #16 added `sfx_munch.mp3`. This build uses #14's 2.35 s take (the one in `docs/audio-ledger.md`) at the default volume; #16's 1 s take is in git at `d22a704`, with its 0.45 volume left out because it was set for that louder file. Dan should pick by ear.
+- `privacy.html` was merged by hand from both versions and **needs Dan's read before it goes live**. The 13+ wording was kept over #16's older "all ages" line. Dropped: "no third-party SDKs" (the Android app includes Google's Billing Library). `support.html` still mentions only Apple purchases.
+- `sw.js` cache is v23. The pause code keeps #14's version (it also guards screen changes), which covers #16's fixes.

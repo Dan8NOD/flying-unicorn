@@ -384,6 +384,13 @@ const tests = {
     toasts = [{ art: 'x', title: 'New sticker!', sub: 'x', l: 100 }]; at.length = 0; state = 'results'; drawToasts(); const low = at[0][0] >= 450 && at[0][1] <= H;
     at.length = 0; state = 'play'; drawToasts(); panel = real;
     return [shows, gone, apart, low, at[0][0] === 62];`, 5],
+  'online: screen shake reaches the guest, next to the unicorn look': [`
+    let snap; net.send = x => snap = x; mode = 'host'; net.role = 'host'; net.open = true; start(0, true); step(80); state = 'play'; skin = 'robot'; shake = 20; netSnap();
+    const m = JSON.parse(snap), old = m.sk === 'robot';   // an older guest reads the look from sk
+    mode = 'guest'; net.role = 'guest'; shake = 0; applySnap(m); const got = shake === 20 && hostSkin === 'robot';
+    step(30); const runsOut = shake === 0;
+    delete m.sx; applySnap(m); const oldHost = shake === 0 && hostSkin === 'robot';
+    return [old, got, runsOut, oldHost];`, 4],
   'garden tip fits its pill, and the title horseshoe count keeps clear of the gear': [`
     g.measureText = () => ({ width: 50 }); const at = [], real = panel; panel = (x, y, w, h) => at.push([y, w]);
     startWalk(true); step(80); trans = null; t = 100; let tip = ''; const realTxt = txt; txt = (s, x, y) => { if (y === 89) tip = s; }; draw(); txt = realTxt; panel = real;

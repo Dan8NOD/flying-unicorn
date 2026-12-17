@@ -543,7 +543,7 @@ const net = { role: null, open: false, ev: [], remoteTy: null, ntk: 0, send() {}
 function netEv(e) { if (net.role === 'host' && net.open && net.ev.length < 60) net.ev.push(e); }   // sounds/bursts for the guest
 const rd = o => Math.round(o * 10) / 10;
 function netSnap() {
-  net.send(JSON.stringify({ st: state, en: ending, ch, t, sc: score, l: lives, cb: combo, cl: clear, pa: paused ? 1 : 0, w: warn, sk: shake,
+  net.send(JSON.stringify({ st: state, en: ending, ch, t, sc: score, l: lives, cb: combo, cl: clear, pa: paused ? 1 : 0, w: warn, sx: shake,   // sx = screen shake, sk = unicorn look
     tr: trans ? [trans.t, trans.label || ''] : 0, sk: skin, mt: [meter, novaT], pl: pal ? [rd(pal.x), rd(pal.y), pal.t] : 0, rs: [stat.rings, stat.ringsAll, stat.foes, stat.hits, stat.stars],
     u: [rd(uni.x), rd(uni.y), uni.flash, uni.shield, uni.rapid, uni.triple, uni.magnet, rd(uni.tilt * 100) / 100, uni.dash], p: [p2.x, rd(p2.y), p2.flash, p2.shield, p2.rapid, p2.triple, p2.magnet],
     b: boss ? [rd(boss.x), rd(boss.y), boss.hp, boss.max] : 0,
@@ -551,7 +551,7 @@ function netSnap() {
     sh: shots.map(q => [rd(q.x), rd(q.y), q.m ? 1 : 0, rd(q.vy || 0), q.w || 0, rd(q.vx || 0)]), wp: [uni.weapon || '', uni.weaponT || 0, p2.weapon || '', p2.weaponT || 0], bo: bolts.map(b => [rd(b.x), rd(b.y), rd(b.vx), rd(b.vy)]), ev: net.ev.splice(0) }));
 }
 function applySnap(m) {
-  state = m.st; ending = m.en || 0; ch = m.ch; useChapterArt(ch); t = m.t; score = m.sc; lives = m.l; combo = m.cb; clear = m.cl; paused = !!m.pa; warn = m.w; shake = m.sk;
+  state = m.st; ending = m.en || 0; ch = m.ch; useChapterArt(ch); t = m.t; score = m.sc; lives = m.l; combo = m.cb; clear = m.cl; paused = !!m.pa; warn = m.w; shake = m.sx || 0;
   trans = m.tr ? { t: m.tr[0], label: m.tr[1] } : null;
   hostSkin = m.sk || ''; if (m.mt) [meter, novaT] = m.mt; pal = m.pl ? { x: m.pl[0], y: m.pl[1], t: m.pl[2] } : null;
   if (m.rs) [stat.rings, stat.ringsAll, stat.foes, stat.hits, stat.stars] = m.rs;
@@ -564,7 +564,7 @@ function applySnap(m) {
   for (const e of m.ev) { if (e[0] === 'x') sfx(e[1], e[2]); else if (e[0] === 'v') voice(e[1]); else if (e[0] === 'b') boom(e[1], e[2], e[3], e[4]); }
 }
 function guestTick() {   // between snapshots: keep things moving smoothly and steer the mermaid
-  t++; if (state === 'ending') ending++;
+  t++; if (state === 'ending') ending++; if (shake > 0) shake--;
   const kx = (l, r) => (keys[r] ? 1 : 0) - (keys[l] ? 1 : 0);
   steerDir(p2, kx('ArrowLeft', 'ArrowRight') + kx('a', 'd') + padX[0], kx('ArrowUp', 'ArrowDown') + kx('w', 's') + padDir[0]);
   if ((state === 'play' || state === 'bonus') && !paused) { movePlayer(p2); if (state === 'play') stageTick(false); }

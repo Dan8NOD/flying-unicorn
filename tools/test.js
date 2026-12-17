@@ -368,6 +368,10 @@ const tests = {
     step(40); const next = ch === 9 && !has(8) && has(9) && has(10);
     trans = null; run = true; state = 'play'; runSeg = 9; t = 1801; boss = null; things = []; step(5); const runKeeps = !!trans && has(9);
     return [loaded, before, bonus, closing, next, runKeeps];`, 6],
+  'online: the ending plays on the guest too': [`
+    let snap; net.send = x => snap = x; mode = 'host'; net.role = 'host'; net.open = true; state = 'ending'; ending = 400; netSnap();
+    ending = 0; state = 'walk'; mode = 'guest'; net.role = 'guest'; applySnap(JSON.parse(snap)); const got = state === 'ending' && ending === 400;
+    step(10); return [got, ending === 410];`, 2],
 };
 
 let failed = 0;

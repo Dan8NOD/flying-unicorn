@@ -635,7 +635,7 @@ function start(c, fresh) {
     players = mode === 'solo' ? [uni] : [uni, p2];
     for (const p of [uni, p2]) { p.flash = p.shield = p.rapid = p.triple = p.magnet = p.weaponT = p.stompInv = p.squash = 0; p.weapon = ''; p.x = p.tx = p.i ? 110 : 150; p.y = p.ty = H / 2 + (p.i ? 60 : -30); p.vx = p.vy = p.tilt = p.dash = p.dashCd = 0; }
     if (c === 0 || fresh) { score = 0; meter = 0; lives = (mode === 'solo' ? 3 : 5) + (easy ? 2 : 0); }
-    novaT = shake = 0;
+    novaT = shake = 0; bonusDone = -1;
     combo = 0; state = run ? 'play' : 'chapter'; ending = 0;
     sfx('start');
   }, `Chapter ${c + 1} · ${CHAPTERS[c].name}`);

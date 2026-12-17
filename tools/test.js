@@ -372,6 +372,9 @@ const tests = {
     let snap; net.send = x => snap = x; mode = 'host'; net.role = 'host'; net.open = true; state = 'ending'; ending = 400; netSnap();
     ending = 0; state = 'walk'; mode = 'guest'; net.role = 'guest'; applySnap(JSON.parse(snap)); const got = state === 'ending' && ending === 400;
     step(10); return [got, ending === 410];`, 2],
+  'bonus round comes back when the same chapter is beaten again': [`
+    const win = () => { start(2, true); step(80); state = 'results'; t = 100; nextChapter(); step(80); return state === 'bonus'; };
+    const first = win(); toTitle(); step(80); return [first, win()];`, 2],
 };
 
 let failed = 0;

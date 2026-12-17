@@ -352,6 +352,13 @@ const tests = {
     step(40); ch = 2; state = 'results'; t = 100; old(); nextChapter(); step(40); const bonus = state === 'bonus' && flaps();
     toTitle(); step(80); trans = null; toTitle(); step(80); sel = 3; press(); step(80); t = 1801; things = []; old(); step(40);
     return [chain, flap, bonus, runSeg === 1 && uni.stompT < 0 && uni.stompChain === 0];`, 4],
+  'bosses speed up without jumping when they get angrier': [toPlay + `
+    toPlay(); ch = 10; let worst = 0, phases = 0;
+    for (let k = 0; k < 14; k++) {
+      t = 3300 + k * 37; boss = { x: 780, y: 270, hp: 100, max: 100 }; step(1);
+      for (const hp of [100, 45, 20]) for (let i = 0; i < 25; i++) { boss.hp = hp; lives = 5; const y = boss.y; step(1); worst = Math.max(worst, Math.abs(boss.y - y)); phases = Math.max(phases, boss.ph || 0); }
+    }
+    return [phases === 2, worst > 2 && worst < 8];`, 2],
 };
 
 let failed = 0;

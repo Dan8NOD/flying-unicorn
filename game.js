@@ -1075,7 +1075,8 @@ function update() {
     const ph = bossPhase();
     if (ph > (boss.ph || 0)) { boss.ph = ph; shake = 16; sfx('warn'); if (ph === 1) setTimeout(() => bark('vo_u_half', 1), 900); pop(boss.x, boss.y - 110, ph === 1 ? 'Grrr!' : 'SUPER grumpy!', '#ff6b8b'); }
     boss.x += (W - 170 + Math.sin(t / 55) * 70 * ph - boss.x) * .03;
-    boss.y = H / 2 + Math.sin(t / (40 - ph * 8)) * (H / 2 - 100);
+    boss.a = boss.a === undefined ? t / 40 : boss.a + 1 / (40 - ph * 8);   // a running angle, so getting angrier changes the speed and not the place
+    boss.y = H / 2 + Math.sin(boss.a) * (H / 2 - 100);
     bossFire();
   }
   for (const b of bolts) { b.x += b.vx; b.y += b.vy; const bp = players.find(p => hit(b, p, 28)); if (bp) { b.dead = true; hurt(bp); } if (b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20) b.dead = true; }

@@ -325,6 +325,11 @@ const tests = {
     step(45); const next = state === 'play' && lives === 1 && runSeg === 1;
     uni.flash = uni.shield = 0; hurt(uni); step(60);
     return [closing, safe, next, state === 'over' && lives === 0];`, 4],
+  'beating a chapter unlocks the next one right away': [toPlay + `
+    toPlay(); const fresh = reached === 0 && !walkOpen;
+    ch = 2; showResults(); const next = reached === 3 && localStorage.getItem('pinkUnicornReached') === '3';
+    ch = 0; showResults(); const kept = reached === 3;
+    ch = 26; showResults(); return [fresh, next, kept, walkOpen && localStorage.getItem('pinkUnicornWalk') === '1' && reached === 3];`, 4],
 };
 
 let failed = 0;

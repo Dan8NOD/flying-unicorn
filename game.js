@@ -1078,6 +1078,8 @@ function update() {
 function showResults() {
   stat.stars = 1 + (stat.hits <= 1 ? 1 : 0) + (stat.rings >= Math.max(1, stat.ringsAll) * .7 ? 1 : 0);
   if (stat.stars > (starsBest[ch] || 0)) { starsBest[ch] = stat.stars; saveOpt('pinkUnicornStars', JSON.stringify(starsBest)); }
+  if (ch + 1 >= NCH) { walkOpen = true; saveOpt('pinkUnicornWalk', 1); }   // unlock what comes next now: the player may leave before it starts
+  else if (ch + 1 > reached) { reached = ch + 1; saveOpt('pinkUnicornReached', reached); }
   if (players.length > 1) award('team'); stickerCheck();
   state = 'results'; t = 0;
 }

@@ -239,7 +239,7 @@ const runPick = n => Math.min(NCH - 1, Math.floor(n * .8) + (Math.random() * 4 |
 function nextRun() {
   if (trans) return;   // already on the way to the next stretch
   runSeg++; const c = runPick(runSeg); useChapterArt(c);
-  go(() => { ch = c; t = 0; pops = []; stageReset(); things = []; shots = []; bolts = []; boss = null; clear = 0; state = 'play'; sfx('start'); }, `Rainbow Run · stretch ${runSeg + 1} · ${CHAPTERS[c].name}`);
+  go(() => { ch = c; t = 0; resetClocks(); pops = []; stageReset(); things = []; shots = []; bolts = []; boss = null; clear = 0; state = 'play'; sfx('start'); }, `Rainbow Run · stretch ${runSeg + 1} · ${CHAPTERS[c].name}`);
 }
 function buzz(ms) { try { if (opts.buzz && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 const SETTING_ROWS = [['music', 'Music', ['Off', 'Low', 'On']], ['sfx', 'Sound effects', ['Off', 'On']], ['voice', 'Voices', ['Off', 'On']], ['buzz', 'Vibration', ['Off', 'On']], ['full', 'Fullscreen (F)', ['Off', 'On']]].filter(r => !(NATIVE_APP && r[0] === 'full'));
@@ -620,12 +620,13 @@ function pollPads() {
 // ---- game flow ----
 // A rainbow curtain sweeps across; fn runs when the screen is fully covered.
 // Even chapters sweep left, odd chapters sweep right; the next stop's name shows at full cover.
+function resetClocks() { for (const p of [uni, p2]) { p.stompT = p.lastFlap = -999; p.stompChain = 0; } }   // these remember a value of t: call whenever t restarts
 function go(fn, label) { if (!trans) trans = { t: 0, fn, label }; }
 function start(c, fresh) {
   useChapterArt(c);   // start loading while the rainbow curtain plays
   go(() => {
     if (!run && c > reached) { reached = c; saveOpt('pinkUnicornReached', c); }
-    ch = c; t = 0; pops = []; pal = null; stageReset(); Object.assign(stat, { rings: 0, ringsAll: 0, foes: 0, hits: 0, stars: 0, sights: 0 }); things = []; shots = []; bolts = []; boss = null; clear = 0;
+    ch = c; t = 0; resetClocks(); pops = []; pal = null; stageReset(); Object.assign(stat, { rings: 0, ringsAll: 0, foes: 0, hits: 0, stars: 0, sights: 0 }); things = []; shots = []; bolts = []; boss = null; clear = 0;
     players = mode === 'solo' ? [uni] : [uni, p2];
     for (const p of [uni, p2]) { p.flash = p.shield = p.rapid = p.triple = p.magnet = p.weaponT = p.stompInv = p.squash = 0; p.weapon = ''; p.x = p.tx = p.i ? 110 : 150; p.y = p.ty = H / 2 + (p.i ? 60 : -30); p.vx = p.vy = p.tilt = p.dash = p.dashCd = 0; }
     if (c === 0 || fresh) { score = 0; meter = 0; lives = (mode === 'solo' ? 3 : 5) + (easy ? 2 : 0); }
@@ -1094,7 +1095,7 @@ let bonusDone = -1, bonusEnd = 0;
 function startBonus() {
   bonusDone = ch; loadArt('isle_' + ch);
   go(() => {
-    state = 'bonus'; t = 0; bonusEnd = 0; shots = []; bolts = []; boss = null; clear = 0; stageReset();
+    state = 'bonus'; t = 0; resetClocks(); bonusEnd = 0; shots = []; bolts = []; boss = null; clear = 0; stageReset();
     things = [];
     for (let i = 0; i < 14; i++) {   // gems spread over the island's top in an isometric diamond
       const a = i / 14 * 6.283 + (i % 2) * .4, r = .35 + (i * 37 % 10) / 15;

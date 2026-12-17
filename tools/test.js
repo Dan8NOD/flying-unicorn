@@ -344,6 +344,14 @@ const tests = {
     const fromMap = state === 'walk' && score === 0;
     state = 'results'; ch = 26; t = 100; score = 700; nextChapter(); step(40);
     return [fromMap, state === 'walk' && score === 700];`, 2],
+  'stomp chain and wing flaps start fresh in the next chapter, stretch and bonus round': [toPlay + `
+    toPlay(); const old = () => { uni.stompT = 2900; uni.stompChain = 3; uni.lastFlap = 2990; };
+    const flaps = () => { uni.y = 400; uni.ty = 30; uni.vy = -6; movePlayer(uni); return uni.lastFlap === t; };
+    const foe = { kind: 'pig', foe: 1, hp: 4, x: 300, y: 300, y0: 300, ph: 0, vx: 0, r: 30, hit: 0 };
+    old(); start(1); step(40); t = 50; stomp(uni, foe); const chain = uni.stompChain === 1, flap = flaps();
+    step(40); ch = 2; state = 'results'; t = 100; old(); nextChapter(); step(40); const bonus = state === 'bonus' && flaps();
+    toTitle(); step(80); trans = null; toTitle(); step(80); sel = 3; press(); step(80); t = 1801; things = []; old(); step(40);
+    return [chain, flap, bonus, runSeg === 1 && uni.stompT < 0 && uni.stompChain === 0];`, 4],
 };
 
 let failed = 0;

@@ -63,3 +63,11 @@ assert.equal(run('keys.d'), true, 'Caps Lock D steers right');
 emit(events, 'keyup', { key: 'D' });
 assert.ok(!run('keys.d'), 'Caps Lock D is released');
 console.log('PASS letter keys do not stick after a Shift dash');
+// A key held while the window loses focus, or the tab is hidden, is let go.
+for (const leave of ['blur', 'visibilitychange']) {
+  run("state = 'play'; paused = false;"); emit(events, 'keydown', { key: 'ArrowUp', repeat: false });
+  assert.equal(run('keys.ArrowUp'), true);
+  document.hidden = leave === 'visibilitychange'; emit(events, leave); document.hidden = false;
+  assert.equal(run('keys.ArrowUp'), false, leave + ': held key is released');
+}
+console.log('PASS held keys are released on focus loss');

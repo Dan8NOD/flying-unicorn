@@ -564,7 +564,7 @@ function applySnap(m) {
   for (const e of m.ev) { if (e[0] === 'x') sfx(e[1], e[2]); else if (e[0] === 'v') voice(e[1]); else if (e[0] === 'b') boom(e[1], e[2], e[3], e[4]); }
 }
 function guestTick() {   // between snapshots: keep things moving smoothly and steer the mermaid
-  t++; if (state === 'ending') ending++; if (shake > 0) shake--;
+  t++; if (state === 'ending') ending++;
   const kx = (l, r) => (keys[r] ? 1 : 0) - (keys[l] ? 1 : 0);
   steerDir(p2, kx('ArrowLeft', 'ArrowRight') + kx('a', 'd') + padX[0], kx('ArrowUp', 'ArrowDown') + kx('w', 's') + padDir[0]);
   if ((state === 'play' || state === 'bonus') && !paused) { movePlayer(p2); if (state === 'play') stageTick(false); }

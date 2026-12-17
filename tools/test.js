@@ -388,9 +388,10 @@ const tests = {
     let snap; net.send = x => snap = x; mode = 'host'; net.role = 'host'; net.open = true; start(0, true); step(80); state = 'play'; skin = 'robot'; shake = 20; netSnap();
     const m = JSON.parse(snap), old = m.sk === 'robot';   // an older guest reads the look from sk
     mode = 'guest'; net.role = 'guest'; shake = 0; applySnap(m); const got = shake === 20 && hostSkin === 'robot';
+    const fade = []; for (let i = 0; i < 6; i++) { step(1); fade.push(shake); } const oneEach = fade.join() === '19,18,17,16,15,14';   // same speed as the host
     step(30); const runsOut = shake === 0;
     delete m.sx; applySnap(m); const oldHost = shake === 0 && hostSkin === 'robot';
-    return [old, got, runsOut, oldHost];`, 4],
+    return [old, got, oneEach, runsOut, oldHost];`, 5],
   'garden tip fits its pill, and the title horseshoe count keeps clear of the gear': [`
     g.measureText = () => ({ width: 50 }); const at = [], real = panel; panel = (x, y, w, h) => at.push([y, w]);
     startWalk(true); step(80); trans = null; t = 100; let tip = ''; const realTxt = txt; txt = (s, x, y) => { if (y === 89) tip = s; }; draw(); txt = realTxt; panel = real;

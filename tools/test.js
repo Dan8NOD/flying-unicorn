@@ -214,6 +214,103 @@ const tests = {
     sel = 2; press(); return [noNet, noFull, run === true && mode === 'solo'];`, 3, { Capacitor: { isNativePlatform: () => true } }],
   'web: 2 Devices and Rainbow Run keep their menu rows': [`
     return [MENU.length === 4 && MENU[2].startsWith('2 Devices'), SETTING_ROWS.some(r => r[0] === 'full')];`, 2],
+  'Android app (no PinkStore plugin): no paid pages, no 2 Devices, Ring Looks still work': [`
+    state = 'shop'; shopTap(650, 100); const noHeroes = shopPage === 'looks'; shopTap(850, 100); const noGear = shopPage === 'looks';
+    drawShop(); wallet = 200; owned = ['']; skin = ''; shopTap(shopCardX(1), 250); const looks = owned.includes('mint') && wallet === 50;
+    return [!SHOP_PAID && !STORE_NATIVE, noHeroes, noGear, !gate && !paid.length, looks, state === 'shop', !MENU.some(m => m.startsWith('2 Devices'))];`, 7, { Capacitor: { isNativePlatform: () => true, PluginHeaders: [{ name: 'App' }] } }],
+  'iPhone and iPad app (PinkStore plugin present): the paid pages open': [`
+    state = 'shop'; shopTap(650, 100); const heroes = shopPage === 'heroes'; shopTap(850, 100);
+    return [STORE_NATIVE && SHOP_PAID, heroes, shopPage === 'gear'];`, 3, { Capacitor: { isNativePlatform: () => true, PluginHeaders: [{ name: 'PinkStore' }], nativePromise: () => ({ then() {} }) } }],
+  'web: the paid pages still open and say they are sold in the app': [`
+    state = 'shop'; shopTap(650, 100); return [SHOP_PAID && !STORE_NATIVE, shopPage === 'heroes'];`, 2],
+  'Back button: closes screens, pauses play, leaves only from the title': [`
+    const atTitle = backButton() === false && state === 'title';
+    settingsOpen = true; const s1 = backButton() && !settingsOpen && state === 'title';
+    state = 'shop'; const s2 = backButton() && state === 'title';
+    openStickers(); const s3 = backButton() && state === 'title';
+    openMap(); const s4 = backButton() && state === 'title';
+    sel = 0; press(); for (let q = 0; q < 400 && state !== 'play'; q++) { step(1); if (state === 'chapter') press(); }
+    const b1 = backButton() && paused && state === 'play', b2 = backButton() && !paused;
+    return [atTitle, s1, s2, s3, s4, b1, b2];`, 7],
+  'pause: Menu goes back to the title from a chapter, the bonus round and the garden; Back leaves Game Over': [`
+    const toPlay = () => { sel = 0; press(); for (let q = 0; q < 400 && state !== 'play'; q++) { step(1); if (state === 'chapter') press(); } };
+    toPlay(); const running = pauseQuit() === false && state === 'play';
+    paused = true; drawSettings('Paused'); score = best + 50; const q1 = pauseQuit(); step(80); const fromPlay = q1 && state === 'title' && !paused && best === score;
+    toPlay(); state = 'bonus'; paused = true; const q2 = pauseQuit(); step(80); const fromBonus = q2 && state === 'title';
+    toPlay(); state = 'walk'; paused = true; const q3 = pauseQuit(); step(80); const fromWalk = q3 && state === 'title';
+    toPlay(); const again = state === 'play' && !paused;
+    state = 'over'; t = 0; const b = backButton(); step(80);
+    return [running, fromPlay, fromBonus, fromWalk, again, b && state === 'title'];`, 6],
+  'pause Menu: the game stays frozen behind the curtain until the title shows': [`
+    const toPlay = () => { sel = 0; press(); for (let q = 0; q < 400 && state !== 'play'; q++) { step(1); if (state === 'chapter') press(); } };
+    toPlay(); step(30); paused = true; const t0 = t, hearts = lives, quit = pauseQuit(); step(30);
+    const frozen = state === 'play' && t === t0 && lives === hearts && paused;
+    step(50); const home = state === 'title' && !paused;
+    toPlay(); state = 'bonus'; paused = true; pauseQuit(); step(30); const bonusFrozen = state === 'bonus' && paused; step(50);
+    return [quit, frozen, home, bonusFrozen, state === 'title' && !paused];`, 5],
+  'privacy policy: a button in Settings opens the page each store lists (web, iPhone and iPad, Android)': [`
+    const opened = []; window.open = u => opened.push(u); settingsOpen = true; drawSettings('Settings');
+    const miss = !privacyTap(W / 2, 300) && !privacyTap(W / 2 + 120, 430) && !opened.length;
+    const web = privacyTap(W / 2, 430) && opened[0] === 'https://dan8nod.github.io/flying-unicorn/privacy.html';
+    const listed = window.DOCS.apple.includes('| Privacy Policy URL | ' + opened[0] + ' |');
+    const inApp = (plat, nat) => { const w = { location: {}, open: () => {}, Capacitor: { isNativePlatform: () => nat, getPlatform: () => plat, PluginHeaders: [] } };
+      window.makeGame('privacyTap(W / 2, 430); return [];', w); return w.location.href || ''; };
+    const ios = inApp('ios', true), android = inApp('android', true);
+    return [miss, web, listed, ios === opened[0], android === 'https://dan8nod.github.io/fatcatcruz-privacy/pink-unicorn.html', window.DOCS.play.includes('| Privacy policy | ' + android + ' ')];`, 6,
+    { DOCS: { apple: readFile('docs/app-store-listing.md'), play: readFile('docs/google-play.md') }, makeGame: (b, w) => makeGame(b, w) }],
+  'store asked once at launch, again on demand': [`
+    const C = window.Capacitor, n = m => C.calls.filter(c => c[0] === m).length;
+    const once = n('owned') === 1 && n('products') === 1 && n('finish') === 1;
+    storeRefresh(); return [once, n('owned') === 2];`, 2,
+    { Capacitor: (() => { const c = { calls: [], isNativePlatform: () => true, getPlatform: () => 'android', PluginHeaders: [{ name: 'PinkStore' }] };
+      c.nativePromise = (pl, m, a) => { c.calls.push([m, a]); return { then(ok) { ok(m === 'owned' ? { ids: ['com.dancruz.pinkunicorn.weapon.harp'] } : {}); } }; }; return c; })() }],
+  'Google Play app: owned at launch, saved before it is acknowledged, pending unlocks nothing, offline keeps the list': [`
+    const C = window.Capacitor, launch = C.calls.map(c => c[0]);
+    const atLaunch = launch.includes('owned') && paid.length === 1 && paid[0] === 'harp';
+    const fin = C.calls.find(c => c[0] === 'finish'), acked = !!fin && fin[1].ids.join() === GEAR[2].pid && launch.indexOf('owned') < launch.indexOf('finish');
+    let status = 'pending', savedAtFinish = ''; const seen = [];
+    C.nativePromise = (pl, m, a) => { seen.push(m); if (m === 'finish') savedAtFinish = localStorage.getItem('pinkUnicornPaid') + '|' + a.ids.join(); return { then(ok) { ok(m === 'buy' ? { status } : {}); } }; };
+    state = 'shop'; shopPage = 'heroes'; storeBuy(HEROES[0]);
+    const pending = !paid.includes('moonbeam') && !seen.includes('finish') && shopMsg.startsWith('Payment pending') && skin === '';
+    status = 'unavailable'; storeBuy(HEROES[0]); const refused = !paid.includes('moonbeam') && !seen.includes('finish');
+    status = 'purchased'; storeBuy(HEROES[0]);
+    const bought = paid.includes('moonbeam') && savedAtFinish.split('|')[0].includes('moonbeam') && savedAtFinish.split('|')[1] === HEROES[0].pid;
+    C.nativePromise = () => ({ then(ok, no) { no(); } }); storeRefresh(); storeRestore(); const kept = paid.includes('moonbeam') && paid.includes('harp') && shopMsg === 'Could not reach Google Play';
+    return [ANDROID_APP && STORE_NATIVE && STORE_NAME === 'Google Play', atLaunch, acked, pending, refused, bought, kept];`, 7,
+    { Capacitor: (() => { const c = { calls: [], isNativePlatform: () => true, getPlatform: () => 'android', PluginHeaders: [{ name: 'PinkStore' }] };
+      c.nativePromise = (pl, m, a) => { c.calls.push([m, a]); return { then(ok) { ok(m === 'products' ? { prices: {} } : m === 'owned' ? { ids: ['com.dancruz.pinkunicorn.weapon.harp'] } : {}); } }; }; return c; })() }],
+  'product sheet: free game, nine products at $2 to $10, same IDs and prices in the game and both listings': [`
+    const D = window.DOCS, rows = [...D.sheet.matchAll(/^\\| \`(com[^\`]+)\` \\| ([^|]+) \\| ([^|]+) \\| \\$([0-9.]+) \\| ([^|]+) \\| ([^|]+) \\|$/gm)].map(m => ({ pid: m[1], name: m[2].trim(), usd: m[4], play: m[5].trim(), apple: m[6].trim() }));
+    const items = [...STORE_ITEMS, BUNDLE];
+    const sameIds = rows.length === 9 && items.length === 9 && items.every(h => rows.some(r => r.pid === h.pid && '$' + r.usd === h.price));
+    const inRange = rows.every(r => +r.usd >= 2 && +r.usd <= 10);
+    const playText = rows.every(r => r.play.length >= 50 && r.play.length <= 200 && r.name.length <= 55), appleText = rows.every(r => r.name.length <= 30 && r.apple.length <= 45);
+    const listed = doc => rows.every(r => doc.includes('\`' + r.pid + '\` | $' + r.usd + ' |'));
+    return [sameIds, inRange, playText, appleText, listed(D.apple), listed(D.play), !/19\\.99|\\$1\\.99/.test(D.apple + D.play)];`, 7,
+    { DOCS: { sheet: readFile('docs/product-sheet.md'), apple: readFile('docs/app-store-listing.md'), play: readFile('docs/google-play-listing.md') } }],
+  'Google Play Billing source: paid means PURCHASED and signed, one acknowledge after the grant, shop gated by the build switch': [`
+    const A = window.ANDROID, between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from) + 1));
+    const paidFn = between(A.plugin, 'private boolean paid(', 'private static List<String> idList');
+    const strict = paidFn.includes('!= Purchase.PurchaseState.PURCHASED) return false') && paidFn.includes('getPackageName().equals(purchase.getPackageName())') && paidFn.includes('PlayReceipt.genuine(') && paidFn.includes('BuildConfig.PLAY_LICENSE_KEY');
+    const finishFn = between(A.plugin, 'public void finish(', 'private static void status(');
+    const oneAck = A.plugin.split('acknowledgePurchase(').length === 2 && finishFn.includes('acknowledgePurchase(') && finishFn.includes('!paid(purchase)');
+    const ownedFn = between(A.plugin, 'private void ownedIds(', 'public void owned(');
+    const ownedStrict = ownedFn.includes('if (paid(purchase))') && ownedFn.includes('call.reject(');
+    const outcomeFn = A.plugin.slice(A.plugin.indexOf('private String outcome('));
+    const noPendingGrant = outcomeFn.includes('if (paid(purchase)) return "purchased"') && outcomeFn.split('"purchased"').length === 2 && A.plugin.includes('enablePendingPurchases(');
+    const failClosed = A.receipt.includes('key.length == 0') && A.receipt.includes('catch (Exception e)') && A.receipt.split('return false').length >= 3;
+    const gated = A.main.includes('if (BuildConfig.PINK_STORE_BILLING) registerPlugin(PinkStorePlugin.class);') && /^pinkStoreBilling=false$/m.test(A.props) && A.gradle.includes('pinkStoreBilling=true needs pinkPlayLicenseKey');
+    const code = +(A.gradle.match(/versionCode\\s+(\\d+)/) || [])[1];
+    return [strict, oneAck, ownedStrict, noPendingGrant, failClosed, gated, code >= 2, A.gradle.includes('com.android.billingclient:billing:')];`, 8,
+    { ANDROID: { plugin: readFile('android/app/src/main/java/com/dancruz/pinkunicorn/PinkStorePlugin.java'), receipt: readFile('android/app/src/main/java/com/dancruz/pinkunicorn/PlayReceipt.java'),
+      main: readFile('android/app/src/main/java/com/dancruz/pinkunicorn/MainActivity.java'), props: readFile('android/gradle.properties'), gradle: readFile('android/app/build.gradle') } }],
+  'audio: walk, map and shop songs, three boss tunes by chapter, new effect files and ambience beds': [`
+    const own = ['walk', 'map', 'shop'].every(k => musicFileFor(k) === 'music_' + k), old = musicFileFor('title') === 'music_title' && musicFileFor('7') === 'music_ch7' && musicFileFor('') === '';
+    const bosses = [0, 1, 2, 26].map(c => musicFileFor('b' + c)).join() === 'music_boss,music_boss2,music_boss3,music_boss3';
+    const files = ['munch', 'chime', 'pause', 'buy'].every(n => FILE_SFX.includes(n));
+    const beds = STAGES[14].amb === 'amb_meadow' && STAGES[21].amb === 'amb_snow' && STAGES.length === CHAPTERS.length && STAGES.every(s => /^amb_[a-z]+$/.test(s.amb));
+    const synth = ['map', 'shop'].every(k => makeSong('title', k.length * 7 + 3, false).len > 0);
+    return [own, old, bosses, files, beds, synth];`, 6],
 };
 
 let failed = 0;

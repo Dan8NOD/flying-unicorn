@@ -400,6 +400,7 @@ function drawSettings(title) {
   g.font = 'bold 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7a1a63'; g.fillText('Tap a row to change it · tap outside to close', W / 2, quit || priv ? 468 : 456);
 }
 const playing = () => state === 'play' || state === 'walk' || state === 'bonus';
+function togglePause() { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; }   // the host decides for both devices
 function pauseQuit() {   // the Menu button on the pause panel (also Backspace, and B or Back on a gamepad)
   if (!paused || !playing() || mode === 'guest' || trans) return false;
   saveBest(); saveRun(); saveShop(); toTitle(); return true;   // stays paused behind the curtain; toTitle unpauses
@@ -452,7 +453,7 @@ addEventListener('keydown', e => {
     if (key >= '1' && key <= String(MENU.length)) { sel = +key - 1; press(); }
   }
   if (key === 'Backspace' && pauseQuit()) return;
-  if (!trans && !e.repeat && (key === 'p' || key === 'Escape')) paused = !paused && playing();
+  if (!trans && !e.repeat && (key === 'p' || key === 'Escape') && (paused || playing())) togglePause();
   if (state === 'walk' && !paused && (key === 'ArrowUp' || key === 'w')) { if (!e.repeat) walkJump(); return; }
   if (state === 'play' && !paused && (key === 'z' || key === 'Enter')) { nova(); return; }
   if (state === 'play' && !paused && (key === ' ' || key === 'Shift' || key === 'x' || key === 'q')) {   // dash (local 2P: Q dashes player 2)
@@ -506,9 +507,9 @@ cv.addEventListener('pointerdown', e => {
   if (paused && Math.abs(x - W / 2) < 80 && y > 412 && y < 450 && pauseQuit()) return;   // Menu button on the pause panel
   if (paused && playing() && mode !== 'guest' && settingsTap(x, y)) return;
   if (state === 'over' && Math.abs(x - W / 2) < 80 && y > H - 74 && y < H - 22) { toTitle(); return; }   // Menu button
-  if (!trans && (state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
+  if (!trans && (state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { togglePause(); return; }
   if (state === 'play') {   // on-screen pause / mute buttons for touch screens
-    if (!trans && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
+    if (!trans && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { togglePause(); return; }
     if (Math.hypot(x - (W - 94), y - (H - 34)) < 24) { toggleMute(); return; }
     if (Math.hypot(x - 44, y - (H - 44)) < 30) { nova(); return; }   // Sparkle Meter button
   }
@@ -612,7 +613,7 @@ function pollPads() {
     if (cur.a && !prev.a) press();
     if (cur.nova && !prev.nova && state === 'play') nova();
     if (cur.dash && !prev.dash && state === 'play') { const p = mode === 'guest' ? null : players[i]; if (p) dash(p); else net.sendR('{"p":3}'); }
-    if (cur.s && !prev.s && !trans) { if (playing()) paused = !paused; else press(); }
+    if (cur.s && !prev.s && !trans) { if (playing()) togglePause(); else press(); }
     padPrev[gp.index] = cur;
   });
 }

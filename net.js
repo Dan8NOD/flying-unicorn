@@ -30,7 +30,7 @@ function setupChannel(dc, pc) {
     if (m.p === 3) dash(p2);
     if (m.p === 4) nova();
     if (m.p === 1) press();
-    if (m.p === 2 && state === 'play') paused = !paused;
+    if (m.p === 2 && playing() && !trans) togglePause();
   };
   dc.onclose = () => { if (pc === pcOffer && net.open) { netLost(); lobbyStatus(''); } };
   dc.onopen = () => {

@@ -93,3 +93,18 @@ run('settingsOpen = true'); for (const key of ['ArrowDown', 'e', '2']) emit(even
 assert.equal(run('settingsOpen && sel === 0 && !easy && !trans'), true, 'menu keys wait behind Settings');
 run('settingsOpen = false');
 console.log('PASS title Settings panel keys');
+// 2 Devices: every way of pausing on the guest asks the host, and the host listens wherever there is something to pause.
+run(fs.readFileSync('net.js', 'utf8').replace(/^(const|let) /gm, 'var ') + "\nvar sent = []; net.sendR = s => sent.push(s); var dc = { label: 'x' }; setupChannel(dc, {}); net.sendR = s => sent.push(s);");
+for (const state of ['play', 'bonus', 'walk']) {
+  run(`state = '${state}'; paused = false; trans = null; mode = 'guest'; sent = [];`);
+  emit(events, 'keydown', { key: 'p', repeat: false }); emit(events, 'keydown', { key: 'Escape', repeat: false });
+  pad.buttons[9].pressed = true; run('pollPads()'); pad.buttons[9].pressed = false; run('pollPads()');
+  emit(canvasEvents, 'pointerdown', { clientX: 920, clientY: 506, button: 0 });
+  assert.equal(run('sent.join()'), Array(4).fill('{"p":2}').join(), state + ': guest asks the host to pause');
+  assert.equal(run('paused'), false, state + ': guest waits for the host');
+  run("mode = 'host'; net.role = 'host'; dc.onmessage({ data: sent[0] })");
+  assert.equal(run('paused'), true, state + ': host pauses for the guest');
+  run("dc.onmessage({ data: sent[0] }); mode = 'solo'; net.role = null;");
+  assert.equal(run('paused'), false, state + ': and resumes');
+}
+console.log('PASS 2 Devices guest pause');

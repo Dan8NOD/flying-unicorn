@@ -271,7 +271,7 @@ function openMap() { state = 'map'; centerMap(); for (let i = 0; i <= NCH; i++) 
 function mapPlay(i) { if (i > reached) return; startCh = i; if (sel > 1) sel = 0; chooseMode(); }
 function mapTap(x, y) {
   if (y > H - 64 && Math.abs(x - W / 2) < 80) { state = 'title'; sfx('click'); return; }
-  if (walkOpen) { const p = isoPos(NCH); if (Math.hypot(x - (p.x - mapX), y - p.y) < 72) { mode = 'solo'; players = [uni]; run = false; startWalk(); return; } }
+  if (walkOpen) { const p = isoPos(NCH); if (Math.hypot(x - (p.x - mapX), y - p.y) < 72) { mode = 'solo'; players = [uni]; run = false; startWalk(true); return; } }
   for (let i = 0; i < NCH; i++) {
     const p = isoPos(i);
     if (Math.hypot(x - (p.x - mapX), y - p.y) < 72) {

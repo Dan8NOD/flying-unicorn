@@ -300,9 +300,9 @@ const WALK_ART = ['bg_walk', 'uni_stand', 'uni_eat', 'tree_apple', 'food_apple',
 const PALS = [[0, "I'm not grumpy anymore. Thank you!"], [4, 'This garden is so pretty!'], [9, "Have a cupcake! They're sweet now!"], [14, 'I planted sunflowers for you!'], [21, 'Brrr... I mean, hooray!']];
 let wk = null, walkOpen = false;
 try { walkOpen = localStorage.getItem('pinkUnicornWalk') === '1'; } catch (e) {}
-function startWalk() {
+function startWalk(fresh) {   // fresh: opened from the map, so the score starts again; after the castle it carries on
   WALK_ART.forEach(loadArt); walkOpen = true; saveOpt('pinkUnicornWalk', 1);
-  go(() => { state = 'walk'; t = 0; paused = false; things = []; shots = []; bolts = []; boss = null; clear = 0; sparks = []; pops = []; wk = makeWalk(); sfx('start'); }, 'The Castle Garden');
+  go(() => { if (fresh) score = combo = 0; state = 'walk'; t = 0; paused = false; things = []; shots = []; bolts = []; boss = null; clear = 0; sparks = []; pops = []; wk = makeWalk(); sfx('start'); }, 'The Castle Garden');
 }
 function makeWalk() {
   const food = (k, x, y) => ({ k, x, y: y || GY - 16, vy: 0 });

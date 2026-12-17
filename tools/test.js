@@ -339,6 +339,11 @@ const tests = {
   'rainbow run does not unlock story chapters': [`
     const rnd = Math.random; Math.random = () => .99; sel = 3; press(); Math.random = rnd; step(80);
     return [run && ch === 3, reached === 0 && !localStorage.getItem('pinkUnicornReached')];`, 2],
+  'castle garden: a visit from the map starts at zero, after the castle the score carries on': [`
+    best = score = 5000; walkOpen = true; state = 'map'; const p = isoPos(NCH); mapX = p.x - W / 2; mapTap(W / 2, p.y); step(80);
+    const fromMap = state === 'walk' && score === 0;
+    state = 'results'; ch = 26; t = 100; score = 700; nextChapter(); step(40);
+    return [fromMap, state === 'walk' && score === 700];`, 2],
 };
 
 let failed = 0;

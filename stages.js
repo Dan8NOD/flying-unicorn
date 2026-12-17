@@ -59,13 +59,13 @@ function stageTick(host) {
   windX += (wantWind - windX) * .03;
   if (wxType === 'storm' && t % 260 === 130 && host) sfx('thunder');
   if (wxType === 'fireworks' && t % 70 === 0 && host) sfx('firework');
+  if (banner && (!live || t > banner.until)) banner = null;   // before the return: a boss ends it too
   if (!live) return;
   for (const e of S.ev) if (Math.round(e[0] * 60) === t) stageFire(e, host);
   if (host) S.ev.forEach((e, i) => {   // a sea friend says hi when you fly close
     if (e[1] !== 'sight' || sightMet[i]) return; const q = sightPos(e);
     if (q && players.some(p => Math.hypot(p.x - q.x, p.y - q.y) < e[4] * .45 + 34)) meetSight(i, e, q);
   });
-  if (banner && t > banner.until) banner = null;
 }
 function stageFire(e, host) {
   const k = e[1];

@@ -957,7 +957,7 @@ function drawGiftBox(x, y) {
 }
 function drawToasts() {
   const q = toasts[0]; if (!q) return;
-  const k = Math.min(1, Math.min(200 - q.l, q.l) / 16), y = 62 - (1 - k) * 110;
+  const k = Math.min(1, Math.min(200 - q.l, q.l) / 16), y = state === 'results' ? H - 78 + (1 - k) * 110 : 62 - (1 - k) * 110;   // below the results card, not over its heading
   g.save(); g.globalAlpha = k;
   panel(W / 2 - 170, y, 340, 68, 34, lg(0, y, 0, y + 68, '#ff5fb8', '#7d4fe0'), '#ffd84a');
   g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2 - 136, y + 34, 28, 0, 7); g.fill();
@@ -2217,7 +2217,7 @@ function draw() {
       if (state !== 'chapter' && state !== 'results') hud();
       if (state === 'play' && (ch === 0 || tour()) && !boss && t < 600) {   // first-time tips
         const tip = tour() ? (t < 300 ? 'Fly close to the sea friends to say hi!' : 'Your stars find the grumpy fish by themselves') : t < 300 ? 'Drag, or use the arrows, to fly anywhere' : 'Double-tap, Space or B to dash through danger!';
-        g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); panel(W / 2 - 230, 64, 460, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, 89, 17, '#fff'); g.globalAlpha = 1;
+        g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); const ty = tour() ? 120 : 64; panel(W / 2 - 230, ty, 460, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, ty + 25, 17, '#fff'); g.globalAlpha = 1;
       }
       const c = CHAPTERS[ch];
       if (boss && !clear) { panel(W / 2 - 110, H - 40, 220, 28, 14, 'rgba(122,26,99,.6)'); txt(c.boss, W / 2, H - 20, 17, '#fff'); }

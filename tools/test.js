@@ -375,6 +375,15 @@ const tests = {
   'bonus round comes back when the same chapter is beaten again': [`
     const win = () => { start(2, true); step(80); state = 'results'; t = 100; nextChapter(); step(80); return state === 'bonus'; };
     const first = win(); toTitle(); step(80); return [first, win()];`, 2],
+  'banners end with the boss, and tips and toasts do not cover other text': [toPlay + `
+    toPlay(); things = []; stageReset(); t = 1000; banner = { text: 'x', until: t + 100 }; step(5); const shows = !!banner;
+    boss = { x: 780, y: 270, hp: 100, max: 100 }; step(1); const gone = !banner; boss = null;
+    const at = [], real = panel; panel = (x, y, w, h) => at.push([y, y + h, w]);
+    ch = 5; t = 200; banner = { text: 'Look! A sea turtle!', until: 330 }; draw();
+    const b = at.find(p => p[2] === 340), tip = at.find(p => p[2] === 460), apart = !!b && !!tip && tip[0] >= b[1];
+    toasts = [{ art: 'x', title: 'New sticker!', sub: 'x', l: 100 }]; at.length = 0; state = 'results'; drawToasts(); const low = at[0][0] >= 450 && at[0][1] <= H;
+    at.length = 0; state = 'play'; drawToasts(); panel = real;
+    return [shows, gone, apart, low, at[0][0] === 62];`, 5],
 };
 
 let failed = 0;

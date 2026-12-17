@@ -1,0 +1,22 @@
+{
+  "generated": "2026-12-08",
+  "assets": [
+    {
+      "file": "assets/img/isle_27.png",
+      "service": "Meshy",
+      "model": "nano-banana",
+      "credits": 3,
+      "task_id": "01a25949-fd6d-70d7-920d-8d7b9257e56d",
+      "prompt": "Cute polished 3D animated-film style render of a small floating garden island for a children's unicorn game world map, isometric three-quarter view. Round grassy floating rock base with pastel flowers, a red apple tree on the left, a tiny blue pond, a smiling white bunny, a mushroom and a pink castle garden gate on the right. Soft warm daylight, pink mint and lavender palette, clean readable silhouette at small icon size. Entire island fully visible, centered, no text, no border, isolated on transparent background.",
+      "use": "Castle Garden world-map island; loaded by openMap, rendered by drawMap with existing fallback"
+    },
+    {
+      "file": "assets/audio/sfx_munch.mp3",
+      "service": "ElevenLabs",
+      "model": "eleven_text_to_sound_v2",
+      "credits": 11,
+      "duration_seconds": 1.0,
+      "use": "Castle Garden treats, sfx(munch); registered in FILE_SFX with synth fallback"
+    }
+  ]
+}

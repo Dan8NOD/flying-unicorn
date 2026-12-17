@@ -336,6 +336,9 @@ const tests = {
     sel = 3; press(); step(80); score = 9500; lives = 1; uni.flash = uni.shield = 0; hurt(uni); const byHit = state === 'over' && bestRun === 9500;
     step(50); toTitle(); step(80); sel = 0; press(); step(80); score = 20000; paused = true; pauseQuit();
     return [quit, saved, sticker, byHit, bestRun === 9500];`, 5],
+  'rainbow run does not unlock story chapters': [`
+    const rnd = Math.random; Math.random = () => .99; sel = 3; press(); Math.random = rnd; step(80);
+    return [run && ch === 3, reached === 0 && !localStorage.getItem('pinkUnicornReached')];`, 2],
 };
 
 let failed = 0;

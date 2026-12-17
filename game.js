@@ -624,7 +624,7 @@ function go(fn, label) { if (!trans) trans = { t: 0, fn, label }; }
 function start(c, fresh) {
   useChapterArt(c);   // start loading while the rainbow curtain plays
   go(() => {
-    if (c > reached) { reached = c; saveOpt('pinkUnicornReached', c); }
+    if (!run && c > reached) { reached = c; saveOpt('pinkUnicornReached', c); }
     ch = c; t = 0; pops = []; pal = null; stageReset(); Object.assign(stat, { rings: 0, ringsAll: 0, foes: 0, hits: 0, stars: 0, sights: 0 }); things = []; shots = []; bolts = []; boss = null; clear = 0;
     players = mode === 'solo' ? [uni] : [uni, p2];
     for (const p of [uni, p2]) { p.flash = p.shield = p.rapid = p.triple = p.magnet = p.weaponT = p.stompInv = p.squash = 0; p.weapon = ''; p.x = p.tx = p.i ? 110 : 150; p.y = p.ty = H / 2 + (p.i ? 60 : -30); p.vx = p.vy = p.tilt = p.dash = p.dashCd = 0; }

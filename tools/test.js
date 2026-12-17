@@ -330,6 +330,12 @@ const tests = {
     ch = 2; showResults(); const next = reached === 3 && localStorage.getItem('pinkUnicornReached') === '3';
     ch = 0; showResults(); const kept = reached === 3;
     ch = 26; showResults(); return [fresh, next, kept, walkOpen && localStorage.getItem('pinkUnicornWalk') === '1' && reached === 3];`, 4],
+  'rainbow run: Menu on the pause panel keeps the record and the sticker': [`
+    sel = 3; press(); step(80); score = 9000; paused = true; const quit = pauseQuit(); step(80);
+    const saved = bestRun === 9000 && localStorage.getItem('pinkUnicornBestRun') === '9000', sticker = !!stk.got.run;
+    sel = 3; press(); step(80); score = 9500; lives = 1; uni.flash = uni.shield = 0; hurt(uni); const byHit = state === 'over' && bestRun === 9500;
+    step(50); toTitle(); step(80); sel = 0; press(); step(80); score = 20000; paused = true; pauseQuit();
+    return [quit, saved, sticker, byHit, bestRun === 9500];`, 5],
 };
 
 let failed = 0;

@@ -402,7 +402,7 @@ function drawSettings(title) {
 const playing = () => state === 'play' || state === 'walk' || state === 'bonus';
 function pauseQuit() {   // the Menu button on the pause panel (also Backspace, and B or Back on a gamepad)
   if (!paused || !playing() || mode === 'guest' || trans) return false;
-  saveBest(); saveShop(); toTitle(); return true;   // stays paused behind the curtain; toTitle unpauses
+  saveBest(); saveRun(); saveShop(); toTitle(); return true;   // stays paused behind the curtain; toTitle unpauses
 }
 const touchUI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // phones/tablets vs computers
 function isFull() { return typeof document !== 'undefined' && !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -636,12 +636,17 @@ function start(c, fresh) {
 }
 function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; paused = false; shake = 0; }, 'Pink Unicorn'); }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('pinkUnicornBest', best); } catch (e) {} } }
+function saveRun() {   // a Rainbow Run is over: hearts gone, or Menu on the pause panel
+  if (!run) return;
+  if (score >= 5000) award('run');
+  if (score > bestRun) { bestRun = score; saveOpt('pinkUnicornBestRun', bestRun); }
+}
 function hurt(p = uni) {
   if (p.flash > 0 || p.shield > 0 || p.dash > 0 || p.stompInv > 0) return;
   if (run && trans && trans.t < 35) return;   // the curtain to the next stretch is closing: this one is already won
   if (tour() && state === 'play') { bump(p); return; }   // reef ride: bumps never cost a heart (stages.js)
   lives--; stat.hits++; combo = 0; p.flash = 90; buzz(70); shake = 12; sfx('hurt'); if (lives === 1) voice('vo_u_low'); else bark(lives % 2 ? 'vo_u_hurt' : 'vo_m_look', .8);
-  if (lives <= 0) { state = 'over'; t = 0; saveBest(); if (run && score >= 5000) award('run'); if (run && score > bestRun) { bestRun = score; saveOpt('pinkUnicornBestRun', bestRun); } sfx('over'); voice('vo_u_over'); }
+  if (lives <= 0) { state = 'over'; t = 0; saveBest(); saveRun(); sfx('over'); voice('vo_u_over'); }
 }
 function boom(x, y, col, n = 12) { netEv(['b', x | 0, y | 0, col, n]); if (!fx) n >>= 1; for (let i = 0; i < n; i++) sparks.push({ x, y, vx: (Math.random() - .5) * 8, vy: (Math.random() - .5) * 8, l: 30, col }); }
 const hit = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;

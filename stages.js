@@ -473,7 +473,7 @@ function drawWalk() {
   const chip = (x, icon, label, done) => { panel(x - 78, 12, 156, 36, 18, done ? 'rgba(80,200,120,.75)' : 'rgba(122,26,99,.45)'); if (!spr(icon, x - 52, 30, 28)) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 52, 30, 9, 0, 7); g.fill(); } txt(label, x + 12, 37, 17, '#fff'); };
   chip(W / 2 - 170, 'food_apple', `Yum ${w.yum}`, w.yum >= 5); chip(W / 2, 'pal_bunny', `Friends ${w.met}/${w.bunnies.length + w.pals.length}`, w.met >= w.bunnies.length + w.pals.length); chip(W / 2 + 170, 'obj_chest', w.chestOpen ? 'Found!' : 'Treasure', !!w.chestOpen);
   if (t < 600 && !w.end) { const tip = t < 300 ? (touchUI ? 'Drag to walk · tap to hop (tap again to flutter)' : 'Walk: arrows, A/D or the mouse · Jump: Up, Space or click (twice to flutter)') : 'Eat treats, say hi to friends, then walk into the castle!';
-    g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); panel(W / 2 - 260, 64, 520, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, 89, 16, '#fff'); g.globalAlpha = 1; }
+    g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); panel(W / 2 - 310, 64, 620, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, 89, 16, '#fff'); g.globalAlpha = 1; }
   const btn = (x, d) => { g.fillStyle = 'rgba(122,26,99,.4)'; g.beginPath(); g.arc(x, H - 34, 20, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; d(); };
   btn(W - 40, () => { g.fillRect(W - 47, H - 43, 5, 18); g.fillRect(W - 38, H - 43, 5, 18); });
   if (paused) drawSettings('Paused');

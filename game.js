@@ -2172,7 +2172,7 @@ function draw() {
         panel(16, 18, 168, 44, 22, lg(0, 18, 0, 62, '#ff8fd0', '#e8279a'), '#fff');
         g.font = 'bold 19px "Trebuchet MS", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('Shop', 34, 47);
         g.strokeStyle = '#ffd84a'; g.lineWidth = 4; g.beginPath(); g.arc(102, 40, 8, 0, 7); g.stroke(); g.fillText(wallet, 116, 47);
-        g.textAlign = 'right'; g.fillText((bestRun ? 'Best run ' + bestRun + '   ·   ' : '') + 'Horseshoes ' + shoeCount() + '/' + NCH * 3, W - 72, 46);
+        g.textAlign = 'right'; g.fillText((bestRun ? 'Best run ' + bestRun + '   ·   ' : '') + 'Horseshoes ' + shoeCount() + '/' + NCH * 3, W - 82, 46);
         if (mode !== 'guest') {
           panel(16, 68, 168, 36, 18, lg(0, 68, 0, 104, '#c4a2ff', '#7d4fe0'), '#fff'); star(38, 86, 11, t / 40, '#ffd84a'); txt(`Stickers ${stickerCount()}/${STICKERS.length}`, 110, 92, 16, '#fff');
           if (giftReady()) { panel(16, 110, 168, 36, 18, lg(0, 110, 0, 146, '#ffe27a', '#ffb300'), '#fff'); drawGiftBox(38, 129); txt('Daily gift!', 110, 134, 17, '#fff'); }

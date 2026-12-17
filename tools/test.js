@@ -384,6 +384,12 @@ const tests = {
     toasts = [{ art: 'x', title: 'New sticker!', sub: 'x', l: 100 }]; at.length = 0; state = 'results'; drawToasts(); const low = at[0][0] >= 450 && at[0][1] <= H;
     at.length = 0; state = 'play'; drawToasts(); panel = real;
     return [shows, gone, apart, low, at[0][0] === 62];`, 5],
+  'garden tip fits its pill, and the title horseshoe count keeps clear of the gear': [`
+    g.measureText = () => ({ width: 50 }); const at = [], real = panel; panel = (x, y, w, h) => at.push([y, w]);
+    startWalk(true); step(80); trans = null; t = 100; let tip = ''; const realTxt = txt; txt = (s, x, y) => { if (y === 89) tip = s; }; draw(); txt = realTxt; panel = real;
+    const pill = at.find(p => p[0] === 64), fits = !!pill && tip.startsWith('Walk:') && pill[1] >= tip.length * 7.6 + 24;   // 7.53 px a letter, measured in Chrome
+    let right = 0; g.fillText = (s, x) => { if (String(s).includes('Horseshoes')) right = x; }; state = 'title'; draw();
+    return [fits, right > 0 && right <= W - 40 - 22 - 16];`, 2],
 };
 
 let failed = 0;

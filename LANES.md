@@ -20,6 +20,7 @@ log it under **Crossings** below.
 ## Who is on what right now (update when you start or finish; check GitHub branches first)
 Agents meet through GitHub: fetch before you start, branch per topic, say what you took here.
 - **iOS/App Store and store purchases:** branches `ios/*`, `shop/*` (`ios/store-preview` touches the shop in `game.js`, `PinkStorePlugin.swift`). Other agents stay out of the shop's paid pages.
+- **Codex platform takeover (2026-12-08):** `codex/lineup-1208` and `codex/docs-refresh-1208` cover packaging, store listing docs, `sw.js`, `net.js` and CI; line-up cleanup and doc refresh prepared for Dan; merge and store actions remain with Dan.
 
 ## Rules
 1. Work on a branch named after your lane: `claude/<topic>` or `codex/<topic>`. Merge into `main` only when the toll booth passes.

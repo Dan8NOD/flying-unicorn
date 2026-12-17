@@ -319,6 +319,12 @@ const tests = {
     state = 'play'; paused = true; shake = 26; step(30); const onPause = shake === 0 && paused;
     shake = 60; pauseQuit(); step(36);
     return [shook, over, onPause, state === 'title' && shake === 0];`, 4],
+  'rainbow run: no hits while the curtain to the next stretch closes': [`
+    sel = 3; press(); step(80); things = []; lives = 1; t = 30 * 60 + 1; step(1); const closing = !!trans && runSeg === 1;
+    uni.flash = uni.shield = 0; hurt(uni); const safe = state === 'play' && lives === 1;
+    step(45); const next = state === 'play' && lives === 1 && runSeg === 1;
+    uni.flash = uni.shield = 0; hurt(uni); step(60);
+    return [closing, safe, next, state === 'over' && lives === 0];`, 4],
 };
 
 let failed = 0;

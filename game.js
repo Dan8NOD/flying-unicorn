@@ -636,6 +636,7 @@ function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false;
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('pinkUnicornBest', best); } catch (e) {} } }
 function hurt(p = uni) {
   if (p.flash > 0 || p.shield > 0 || p.dash > 0 || p.stompInv > 0) return;
+  if (run && trans && trans.t < 35) return;   // the curtain to the next stretch is closing: this one is already won
   if (tour() && state === 'play') { bump(p); return; }   // reef ride: bumps never cost a heart (stages.js)
   lives--; stat.hits++; combo = 0; p.flash = 90; buzz(70); shake = 12; sfx('hurt'); if (lives === 1) voice('vo_u_low'); else bark(lives % 2 ? 'vo_u_hurt' : 'vo_m_look', .8);
   if (lives <= 0) { state = 'over'; t = 0; saveBest(); if (run && score >= 5000) award('run'); if (run && score > bestRun) { bestRun = score; saveOpt('pinkUnicornBestRun', bestRun); } sfx('over'); voice('vo_u_over'); }

@@ -359,6 +359,15 @@ const tests = {
       for (const hp of [100, 45, 20]) for (let i = 0; i < 25; i++) { boss.hp = hp; lives = 5; const y = boss.y; step(1); worst = Math.max(worst, Math.abs(boss.y - y)); phases = Math.max(phases, boss.ph || 0); }
     }
     return [phases === 2, worst > 2 && worst < 8];`, 2],
+  'painted backdrop stays until the curtain covers it, and through the bonus round': [`
+    var Image = function () {}; const has = n => !!loadedArt['bg_' + n];
+    start(8, true); step(80); const loaded = has(8) && has(9);
+    state = 'results'; t = 481; step(20); const before = !!trans && has(8);
+    step(60); const bonus = state === 'bonus' && has(8);
+    bonusEnd = t = 200; step(102); const closing = !!trans && state === 'bonus' && has(8) && has(9);
+    step(40); const next = ch === 9 && !has(8) && has(9) && has(10);
+    trans = null; run = true; state = 'play'; runSeg = 9; t = 1801; boss = null; things = []; step(5); const runKeeps = !!trans && has(9);
+    return [loaded, before, bonus, closing, next, runKeeps];`, 6],
 };
 
 let failed = 0;

@@ -238,8 +238,8 @@ const segTime = () => run ? 30 : CHAPTERS[ch].time;
 const runPick = n => Math.min(NCH - 1, Math.floor(n * .8) + (Math.random() * 4 | 0));
 function nextRun() {
   if (trans) return;   // already on the way to the next stretch
-  runSeg++; const c = runPick(runSeg); useChapterArt(c);
-  go(() => { ch = c; t = 0; resetClocks(); pops = []; stageReset(); things = []; shots = []; bolts = []; boss = null; clear = 0; state = 'play'; sfx('start'); }, `Rainbow Run · stretch ${runSeg + 1} · ${CHAPTERS[c].name}`);
+  runSeg++; const c = runPick(runSeg); chapterArt(c).forEach(loadArt);
+  go(() => { useChapterArt(c); ch = c; t = 0; resetClocks(); pops = []; stageReset(); things = []; shots = []; bolts = []; boss = null; clear = 0; state = 'play'; sfx('start'); }, `Rainbow Run · stretch ${runSeg + 1} · ${CHAPTERS[c].name}`);
 }
 function buzz(ms) { try { if (opts.buzz && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 const SETTING_ROWS = [['music', 'Music', ['Off', 'Low', 'On']], ['sfx', 'Sound effects', ['Off', 'On']], ['voice', 'Voices', ['Off', 'On']], ['buzz', 'Vibration', ['Off', 'On']], ['full', 'Fullscreen (F)', ['Off', 'On']]].filter(r => !(NATIVE_APP && r[0] === 'full'));
@@ -623,8 +623,10 @@ function pollPads() {
 function resetClocks() { for (const p of [uni, p2]) { p.stompT = p.lastFlap = -999; p.stompChain = 0; } }   // these remember a value of t: call whenever t restarts
 function go(fn, label) { if (!trans) trans = { t: 0, fn, label }; }
 function start(c, fresh) {
-  useChapterArt(c);   // start loading while the rainbow curtain plays
+  if (trans) return;   // already on the way somewhere
+  chapterArt(c).forEach(loadArt);   // start loading while the rainbow curtain plays
   go(() => {
+    useChapterArt(c);   // the screen is covered: now the old chapter's art can go
     if (!run && c > reached) { reached = c; saveOpt('pinkUnicornReached', c); }
     ch = c; t = 0; resetClocks(); pops = []; pal = null; stageReset(); Object.assign(stat, { rings: 0, ringsAll: 0, foes: 0, hits: 0, stars: 0, sights: 0 }); things = []; shots = []; bolts = []; boss = null; clear = 0;
     players = mode === 'solo' ? [uni] : [uni, p2];
@@ -1145,6 +1147,7 @@ function drawBonus() {
   if (paused) drawSettings('Paused');
 }
 function nextChapter() {
+  if (trans) return;   // the results card and the bonus round ask again every tick
   if (!run && (ch + 1) % 3 === 0 && bonusDone !== ch && ch < NCH - 1 && state === 'results') { startBonus(); return; }
   ch + 1 >= CHAPTERS.length ? (run ? startEnding() : startWalk()) : start(ch + 1);   // the Castle Garden walk (stages.js) leads into the ending
 }

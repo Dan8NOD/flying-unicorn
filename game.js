@@ -627,12 +627,12 @@ function start(c, fresh) {
     players = mode === 'solo' ? [uni] : [uni, p2];
     for (const p of [uni, p2]) { p.flash = p.shield = p.rapid = p.triple = p.magnet = p.weaponT = p.stompInv = p.squash = 0; p.weapon = ''; p.x = p.tx = p.i ? 110 : 150; p.y = p.ty = H / 2 + (p.i ? 60 : -30); p.vx = p.vy = p.tilt = p.dash = p.dashCd = 0; }
     if (c === 0 || fresh) { score = 0; meter = 0; lives = (mode === 'solo' ? 3 : 5) + (easy ? 2 : 0); }
-    novaT = 0;
+    novaT = shake = 0;
     combo = 0; state = run ? 'play' : 'chapter'; ending = 0;
     sfx('start');
   }, `Chapter ${c + 1} · ${CHAPTERS[c].name}`);
 }
-function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; paused = false; }, 'Pink Unicorn'); }
+function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; paused = false; shake = 0; }, 'Pink Unicorn'); }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('pinkUnicornBest', best); } catch (e) {} } }
 function hurt(p = uni) {
   if (p.flash > 0 || p.shield > 0 || p.dash > 0 || p.stompInv > 0) return;
@@ -977,7 +977,6 @@ function stomp(p, o) {
 function update() {
   t++;
   for (const p of players) { for (const k of ['flash', 'shield', 'rapid', 'triple', 'magnet', 'weaponT', 'stompInv', 'squash', 'hornFx']) if (p[k] > 0) p[k]--; if (p.weapon && !(p.weaponT > 0)) p.weapon = ''; }
-  if (shake > 0) shake--;
   if (warn > 0) warn--;
   if (novaT > 0) novaT--;
   stepPlayers();
@@ -2231,6 +2230,7 @@ function loop() {
   pollPads();
   music();
   if (mode === 'guest') { guestTick(); return; }
+  if (shake > 0) shake--;   // here and not in update(), so it also runs out on pause, Game Over and the menus
   if (state === 'bonus') { if (!paused) bonusUpdate(); for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.l--; } sparks = sparks.filter(p => p.l > 0); for (const q of pops) { q.y -= .9; q.l--; } pops = pops.filter(q => q.l > 0); if (trans) { if (++trans.t === 35) trans.fn(); if (trans.t >= 70) trans = null; } if (mode === 'host' && net.open && ++net.ntk % 2 === 0) netSnap(); return; }
   if (state === 'walk') { if (!paused) walkUpdate(); for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.l--; } sparks = sparks.filter(p => p.l > 0); for (const q of pops) { q.y -= .9; q.l--; } pops = pops.filter(q => q.l > 0); if (trans) { if (++trans.t === 35) trans.fn(); if (trans.t >= 70) trans = null; } if (mode === 'host' && net.open && ++net.ntk % 2 === 0) netSnap(); return; }
   if (state === 'loading') { t++; const need = CORE_ART.length + 2, have = Object.keys(IMG).length; if (have >= need || t > 360) { state = 'title'; t = 0; } return; }

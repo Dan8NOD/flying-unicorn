@@ -33,6 +33,7 @@ const autoplay = `
     return { ch, state, seen: Object.keys(seen).join(',') };
   }`;
 
+const toPlay = `const toPlay = () => { sel = 0; press(); for (let q = 0; q < 400 && state !== 'play'; q++) { step(1); if (state === 'chapter') press(); } };`;
 const tests = {
   'solo: all chapters reach the ending': [autoplay + `sel = 0; press(); const r = runToEnding(); return [r.ch === CHAPTERS.length - 1, r.seen.includes('play') && r.seen.includes('ending'), mode === 'solo' && players.length === 1];`, 3],
   'local 2P: all chapters reach the ending': [autoplay + `sel = 1; press(); const r = runToEnding(); return [r.ch === CHAPTERS.length - 1, mode === 'local', players.length === 2];`, 3],
@@ -311,6 +312,13 @@ const tests = {
     const beds = STAGES[14].amb === 'amb_meadow' && STAGES[21].amb === 'amb_snow' && STAGES.length === CHAPTERS.length && STAGES.every(s => /^amb_[a-z]+$/.test(s.amb));
     const synth = ['map', 'shop'].every(k => makeSong('title', k.length * 7 + 3, false).len > 0);
     return [own, old, bosses, files, beds, synth];`, 6],
+  'screen shake runs out on Game Over, on pause and on the way to the title': [`
+    sel = 0; press(); for (let q = 0; q < 400 && state !== 'play'; q++) { step(1); if (state === 'chapter') press(); }
+    things = []; lives = 1; uni.flash = uni.shield = 0; hurt(uni); const shook = state === 'over' && shake === 12;
+    step(20); const over = shake === 0;
+    state = 'play'; paused = true; shake = 26; step(30); const onPause = shake === 0 && paused;
+    shake = 60; pauseQuit(); step(36);
+    return [shook, over, onPause, state === 'title' && shake === 0];`, 4],
 };
 
 let failed = 0;

@@ -476,7 +476,7 @@ addEventListener('blur', () => { dropKeys(); if (state === 'play' || state === '
 // iOS only unlocks sound on touchend / click, so try again on those too; resume audio when coming back to the app.
 addEventListener('touchend', () => audio(), { passive: true });
 addEventListener('click', () => audio());
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof ac !== 'undefined' && ac && ac.state !== 'running') ac.resume(); if (document.hidden) { dropKeys(); saveShop(); } else storeRefresh(); });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { audioHidden(document.hidden); if (document.hidden) { dropKeys(); saveShop(); } else storeRefresh(); });
 cv.addEventListener('mousemove', pointer);
 cv.addEventListener('touchmove', e => { pointer(e); e.preventDefault(); }, { passive: false });
 const MENU = ['1 Player', '2 Players · one screen', '2 Devices · online', 'Rainbow Run · endless'].filter(s => !(NATIVE_APP && s.startsWith('2 Devices')));

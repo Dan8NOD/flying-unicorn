@@ -10,6 +10,14 @@ function audio() {
   if (ac.state === 'suspended') ac.resume();
   loadFiles();
 }
+// The page was hidden or shown again. Nothing calls music() while hidden, so stop the players here;
+// music() and ambienceTick() start the right ones again once the context runs.
+function audioHidden(hidden) {
+  if (!ac) return;
+  if (!hidden) { ac.resume(); return; }   // even if the state still says running: suspend() may not have finished
+  ac.suspend();
+  if (mEl) for (const el of [...mEl, voiceEl, ambEl, wxEl]) el.pause();
+}
 function buildGraph() {
   {
     comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);

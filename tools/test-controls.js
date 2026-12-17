@@ -71,3 +71,13 @@ for (const leave of ['blur', 'visibilitychange']) {
   assert.equal(run('keys.ArrowUp'), false, leave + ': held key is released');
 }
 console.log('PASS held keys are released on focus loss');
+// Hiding the tab silences every player; coming back resumes the sound.
+run(`var log = [], mk = n => ({ pause: () => log.push(n) });
+  ac = { state: 'running', suspend: () => log.push('suspend'), resume: () => log.push('resume') };
+  mEl = [mk('m0'), mk('m1')]; voiceEl = mk('voice'); ambEl = mk('amb'); wxEl = mk('wx');`);
+document.hidden = true; emit(events, 'visibilitychange');
+assert.equal(run('log.join()'), 'suspend,m0,m1,voice,amb,wx', 'hidden tab is silent');
+document.hidden = false; emit(events, 'visibilitychange');
+assert.equal(run('log.pop()'), 'resume', 'sound resumes with the tab');
+run('ac = mEl = voiceEl = ambEl = wxEl = null');
+console.log('PASS hidden tab is silent');

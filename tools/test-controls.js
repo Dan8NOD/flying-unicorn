@@ -53,3 +53,13 @@ const x = run('wk.x'); run('loop()');
 assert.equal(run('t'), 100, 'paused garden clock stops');
 assert.equal(run('wk.x'), x, 'paused garden movement stops');
 console.log('PASS paused garden clock and movement');
+// Letters typed with Shift or Caps Lock are the same keys.
+run("state = 'play'; paused = false; trans = null;");
+for (const key of ['w', 'Shift']) emit(events, 'keydown', { key, repeat: false });
+emit(events, 'keyup', { key: 'W' }); emit(events, 'keyup', { key: 'Shift' });
+assert.ok(!run('keys.w'), 'W released during a Shift dash is released');
+emit(events, 'keydown', { key: 'D', repeat: false });
+assert.equal(run('keys.d'), true, 'Caps Lock D steers right');
+emit(events, 'keyup', { key: 'D' });
+assert.ok(!run('keys.d'), 'Caps Lock D is released');
+console.log('PASS letter keys do not stick after a Shift dash');

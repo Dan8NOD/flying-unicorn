@@ -426,41 +426,42 @@ function backButton() {
 }
 
 // ---- input ----
+const keyOf = e => e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;   // 'W' and 'w' are one key: Shift (dash) and Caps Lock change the case
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;   // typing in the lobby
-  keys[e.key] = true;
-  if (e.key === 'm') toggleMute();
-  if (e.key === 'f' && !NATIVE_APP) toggleFullscreen();
-  if ((state === 'stickers' || state === 'shop') && e.key === 'Escape') { gate = null; state = 'title'; return; }
-  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && e.key === 'b') openStickers();
-  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && e.key === 'g') openGift();
+  const key = keyOf(e); keys[key] = true;
+  if (key === 'm') toggleMute();
+  if (key === 'f' && !NATIVE_APP) toggleFullscreen();
+  if ((state === 'stickers' || state === 'shop') && key === 'Escape') { gate = null; state = 'title'; return; }
+  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && key === 'b') openStickers();
+  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && key === 'g') openGift();
   if (state === 'map') {
-    if (e.key === 'ArrowLeft') { startCh = Math.max(0, startCh - 1); centerMap(); }
-    if (e.key === 'ArrowRight') { startCh = Math.min(reached, startCh + 1); centerMap(); }
-    if (e.key === 'Enter' || e.key === ' ') { mapPlay(startCh); return; }
-    if (e.key === 'Escape') state = 'title';
+    if (key === 'ArrowLeft') { startCh = Math.max(0, startCh - 1); centerMap(); }
+    if (key === 'ArrowRight') { startCh = Math.min(reached, startCh + 1); centerMap(); }
+    if (key === 'Enter' || key === ' ') { mapPlay(startCh); return; }
+    if (key === 'Escape') state = 'title';
     return;
   }
   if (state === 'title' && !trans) {
-    if (e.key === 'ArrowUp') { sel = (sel + MENU.length - 1) % MENU.length; audio(); sfx('click'); }
-    if (e.key === 'ArrowDown') { sel = (sel + 1) % MENU.length; audio(); sfx('click'); }
-    if (e.key === 'ArrowLeft') startCh = Math.max(0, startCh - 1);
-    if (e.key === 'ArrowRight') startCh = Math.min(reached, startCh + 1);
-    if (e.key === 'e') { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); }
-    if (e.key >= '1' && e.key <= String(MENU.length)) { sel = +e.key - 1; press(); }
+    if (key === 'ArrowUp') { sel = (sel + MENU.length - 1) % MENU.length; audio(); sfx('click'); }
+    if (key === 'ArrowDown') { sel = (sel + 1) % MENU.length; audio(); sfx('click'); }
+    if (key === 'ArrowLeft') startCh = Math.max(0, startCh - 1);
+    if (key === 'ArrowRight') startCh = Math.min(reached, startCh + 1);
+    if (key === 'e') { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); }
+    if (key >= '1' && key <= String(MENU.length)) { sel = +key - 1; press(); }
   }
-  if (e.key === 'Backspace' && pauseQuit()) return;
-  if (!trans && !e.repeat && (e.key === 'p' || e.key === 'Escape')) paused = !paused && playing();
-  if (state === 'walk' && !paused && (e.key === 'ArrowUp' || e.key === 'w')) { if (!e.repeat) walkJump(); return; }
-  if (state === 'play' && !paused && (e.key === 'z' || e.key === 'Enter')) { nova(); return; }
-  if (state === 'play' && !paused && (e.key === ' ' || e.key === 'Shift' || e.key === 'x' || e.key === 'q')) {   // dash (local 2P: Q dashes player 2)
-    const who = mode === 'local' && e.key === 'q' ? p2 : mode === 'guest' ? null : uni;
+  if (key === 'Backspace' && pauseQuit()) return;
+  if (!trans && !e.repeat && (key === 'p' || key === 'Escape')) paused = !paused && playing();
+  if (state === 'walk' && !paused && (key === 'ArrowUp' || key === 'w')) { if (!e.repeat) walkJump(); return; }
+  if (state === 'play' && !paused && (key === 'z' || key === 'Enter')) { nova(); return; }
+  if (state === 'play' && !paused && (key === ' ' || key === 'Shift' || key === 'x' || key === 'q')) {   // dash (local 2P: Q dashes player 2)
+    const who = mode === 'local' && key === 'q' ? p2 : mode === 'guest' ? null : uni;
     if (who) dash(who); else net.sendR('{"p":3}');
     return;
   }
-  if (e.key === ' ' || e.key === 'Enter') press();
+  if (key === ' ' || key === 'Enter') press();
 });
-addEventListener('keyup', e => keys[e.key] = false);
+addEventListener('keyup', e => keys[keyOf(e)] = false);
 function pointer(e) {
   const r = cv.getBoundingClientRect();
   for (const p of e.touches ? [...e.touches] : [e]) {   // in 2-player games the right half of the screen steers player 2

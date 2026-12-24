@@ -109,7 +109,8 @@ const shopCardX = i => W / 2 + (i - (SKINS.length - 1) / 2) * 152;
 let wallet = 0, owned = [''], skin = '', hostSkin = '', shopMsg = '', shopMsgT = 0;
 try { wallet = +localStorage.getItem('pinkUnicornWallet') || 0; owned = JSON.parse(localStorage.getItem('pinkUnicornOwned') || '[""]'); skin = localStorage.getItem('pinkUnicornSkin') || ''; } catch (e) {}
 function saveShop() { saveOpt('pinkUnicornWallet', wallet); saveOpt('pinkUnicornOwned', JSON.stringify(owned)); saveOpt('pinkUnicornSkin', skin); }
-// Characters for sale: one-time App Store purchases. Apple is the source of truth for what is owned; `paid` only caches it.
+// Characters and weapons for sale: one-time purchases through the App Store or Google Play. The store is the source of
+// truth for what is owned; `paid` only caches it. Product IDs and prices: docs/product-sheet.md (a test keeps them in step).
 const HEROES = [
   { id: 'moonbeam', name: 'Moonbeam', pid: 'com.dancruz.pinkunicorn.hero.moonbeam', price: '$4.99', line: 'Dash leaves a star trail' },
   { id: 'coral', name: 'Coral', pid: 'com.dancruz.pinkunicorn.hero.coral', price: '$4.99', line: 'Bubbles slow foes down' },
@@ -117,12 +118,12 @@ const HEROES = [
   { id: 'whiskerwing', name: 'Whiskerwing', pid: 'com.dancruz.pinkunicorn.hero.whiskerwing', price: '$4.99', line: 'Yarn stars bounce once' },
 ];
 const GEAR = [
-  { id: 'starwand', name: 'Star Wand', pid: 'com.dancruz.pinkunicorn.weapon.starwand', price: '$1.99', shot: 'wand', line: 'Three homing mini-stars' },
-  { id: 'snowflake', name: 'Snowflakes', pid: 'com.dancruz.pinkunicorn.weapon.snowflake', price: '$1.99', shot: 'flake', line: 'Spin through a whole row' },
-  { id: 'harp', name: 'Music Harp', pid: 'com.dancruz.pinkunicorn.weapon.harp', price: '$1.99', shot: 'note', line: 'Wavy notes, big 8th chord' },
-  { id: 'thunder', name: 'Thunder Horn', pid: 'com.dancruz.pinkunicorn.weapon.thunder', price: '$1.99', shot: 'zap', line: 'A bolt that jumps to 3 foes' },
+  { id: 'starwand', name: 'Star Wand', pid: 'com.dancruz.pinkunicorn.weapon.starwand', price: '$2.99', shot: 'wand', line: 'Three homing mini-stars' },
+  { id: 'snowflake', name: 'Snowflakes', pid: 'com.dancruz.pinkunicorn.weapon.snowflake', price: '$2.99', shot: 'flake', line: 'Spin through a whole row' },
+  { id: 'harp', name: 'Music Harp', pid: 'com.dancruz.pinkunicorn.weapon.harp', price: '$2.99', shot: 'note', line: 'Wavy notes, big 8th chord' },
+  { id: 'thunder', name: 'Thunder Horn', pid: 'com.dancruz.pinkunicorn.weapon.thunder', price: '$2.99', shot: 'zap', line: 'A bolt that jumps to 3 foes' },
 ];
-const BUNDLE = { id: 'bundle', name: 'Sparkle Bundle', pid: 'com.dancruz.pinkunicorn.bundle.all', price: '$19.99' };
+const BUNDLE = { id: 'bundle', name: 'Sparkle Bundle', pid: 'com.dancruz.pinkunicorn.bundle.all', price: '$9.99' };
 const STORE_ITEMS = [...HEROES, ...GEAR];
 const storeList = () => shopPage === 'gear' ? GEAR : HEROES;
 const heroCardX = i => W / 2 + (i - 1.5) * 190;
@@ -130,24 +131,34 @@ let gear = '';   // the paid weapon in use: it replaces the starting shot; free 
 try { gear = localStorage.getItem('pinkUnicornGear') || ''; } catch (e) {}
 let shopPage = 'looks', paid = [], storePrices = {}, storeTest = false, storeBusy = false, storeReady = false, gate = null;
 try { paid = JSON.parse(localStorage.getItem('pinkUnicornPaid') || '[]'); } catch (e) {}
+// The paid pages need the native PinkStore plugin: StoreKit in the iPhone and iPad app, Google Play Billing in the Android
+// app. An app built without it (Android with billing switched off) shows Ring Looks only: nothing is offered that cannot be bought.
+const STORE_NATIVE = NATIVE_APP && !!(window.Capacitor.PluginHeaders || []).some(h => h.name === 'PinkStore');
+const SHOP_PAID = !NATIVE_APP || STORE_NATIVE;   // the website still shows the paid pages as "In the app"
+const ANDROID_APP = NATIVE_APP && !!window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android';
+const STORE_NAME = ANDROID_APP ? 'Google Play' : 'the App Store';
 const storeCall = (method, args) => window.Capacitor.nativePromise ? window.Capacitor.nativePromise('PinkStore', method, args || {}) : { then(ok, no) { no && no(); } };
-function storeOwned(pids) {   // pids: every product Apple says this family owns
+// Google refunds a purchase the app has not acknowledged within three days. The app acknowledges only after the unlock is
+// saved here, so `finish` always comes after the grant. On iPhone and iPad the plugin has already finished the transaction.
+function storeFinish(pids) { if (pids.length) storeCall('finish', { ids: pids }).then(() => {}, () => {}); }
+function storeOwned(pids) {   // pids: every product the store says this family owns (paid for and verified; never a pending one)
   const all = pids.includes(BUNDLE.pid);
   paid = STORE_ITEMS.filter(h => all || pids.includes(h.pid)).map(h => h.id); saveOpt('pinkUnicornPaid', JSON.stringify(paid));
   if (HEROES.some(h => h.id === skin) && !paid.includes(skin)) { skin = ''; saveShop(); }   // refunded
   if (gear && !paid.includes(gear)) { gear = ''; saveOpt('pinkUnicornGear', ''); }
+  storeFinish(pids);
 }
-function storeRefresh() {
+function storeRefresh() {   // at launch (end of this file), when the app comes back to the front, and when a paid page opens
   if (!NATIVE_APP) return;
   storeCall('products', { ids: [...STORE_ITEMS, BUNDLE].map(h => h.pid) }).then(r => { storePrices = r.prices || {}; storeTest = !!r.testMode; storeReady = true; }, () => { storeReady = true; });
   storeCall('owned').then(r => storeOwned(r.ids || []), () => {});   // no answer (offline): keep the cached list
 }
 function storeBuy(h) {
-  storeBusy = true; shopMsg = 'Asking the App Store...'; shopMsgT = 600;
+  storeBusy = true; shopMsg = `Asking ${STORE_NAME}...`; shopMsgT = 600;
   storeCall('buy', { id: h.pid }).then(r => {
     storeBusy = false; shopMsgT = 150;
-    if (r.status === 'purchased') { storeGot(h); sfx('power'); voice('vo_u_power'); shopMsg = h.name + (r.test ? ' unlocked (test, no charge)!' : ' is yours!'); }
-    else if (r.status === 'pending') shopMsg = 'Waiting for a grown-up to approve';
+    if (r.status === 'purchased') { storeGot(h); storeFinish([h.pid]); sfx('power'); voice('vo_u_power'); shopMsg = h.name + (r.test ? ' unlocked (test, no charge)!' : ' is yours!'); }
+    else if (r.status === 'pending') shopMsg = ANDROID_APP ? 'Payment pending: it unlocks when the payment clears' : 'Waiting for a grown-up to approve';
     else if (r.status === 'cancelled') shopMsgT = 0;
     else shopMsg = 'The store is not available yet';
   }, () => { storeBusy = false; shopMsg = 'The store is not available yet'; shopMsgT = 150; });
@@ -159,8 +170,11 @@ function storeGot(h) {   // a purchase went through: own it and start using it
 }
 function storeRestore() {
   storeBusy = true; shopMsg = 'Restoring purchases...'; shopMsgT = 600;
-  storeCall('restore').then(r => { storeBusy = false; storeOwned(r.ids || []); shopMsg = paid.length ? 'Purchases restored!' : 'No purchases to restore'; shopMsgT = 150; }, () => { storeBusy = false; shopMsg = 'Could not reach the App Store'; shopMsgT = 150; });
+  storeCall('restore').then(r => { storeBusy = false; storeOwned(r.ids || []); shopMsg = paid.length ? 'Purchases restored!' : 'No purchases to restore'; shopMsgT = 150; }, () => { storeBusy = false; shopMsg = `Could not reach ${STORE_NAME}`; shopMsgT = 150; });
 }
+// Every launch (storeRefresh() at the end of this file) asks the store what is owned. This is how a purchase the app missed
+// arrives (the app was closed during the purchase, a pending payment cleared later, or the app was reinstalled), and how it
+// gets acknowledged in time.
 const heroPrice = h => storePrices[h.pid] || (NATIVE_APP && !storeTest ? '' : h.price);
 function openGate(h) {   // grown-ups only: a small times table before any purchase
   const a = 6 + (Math.random() * 4 | 0), b = 6 + (Math.random() * 4 | 0), good = a * b;
@@ -203,6 +217,7 @@ function drawHeroes() {
   if (storeTest) txt('Test build: no real charges', W / 2, 24, 15, '#fff');
 }
 function drawShopTabs() {
+  if (!SHOP_PAID) return;
   [['looks', 'Ring Looks', 30, 175], ['heroes', 'Characters', 585, 175], ['gear', 'Weapons', 770, 175]].forEach(([id, name, x, w]) => {
     panel(x, 84, w, 38, 19, shopPage === id ? lg(0, 84, 0, 122, '#ffd36b', '#ff8fd0') : 'rgba(255,240,250,.85)', '#fff'); plainText(name, x + w / 2, 110, 18);
   });
@@ -223,8 +238,8 @@ const segTime = () => run ? 30 : CHAPTERS[ch].time;
 const runPick = n => Math.min(NCH - 1, Math.floor(n * .8) + (Math.random() * 4 | 0));
 function nextRun() {
   if (trans) return;   // already on the way to the next stretch
-  runSeg++; const c = runPick(runSeg); useChapterArt(c);
-  go(() => { ch = c; t = 0; pops = []; stageReset(); things = []; shots = []; bolts = []; boss = null; clear = 0; state = 'play'; sfx('start'); }, `Rainbow Run · stretch ${runSeg + 1} · ${CHAPTERS[c].name}`);
+  runSeg++; const c = runPick(runSeg); chapterArt(c).forEach(loadArt);
+  go(() => { useChapterArt(c); ch = c; t = 0; resetClocks(); pops = []; stageReset(); things = []; shots = []; bolts = []; boss = null; clear = 0; state = 'play'; sfx('start'); }, `Rainbow Run · stretch ${runSeg + 1} · ${CHAPTERS[c].name}`);
 }
 function buzz(ms) { try { if (opts.buzz && typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 const SETTING_ROWS = [['music', 'Music', ['Off', 'Low', 'On']], ['sfx', 'Sound effects', ['Off', 'On']], ['voice', 'Voices', ['Off', 'On']], ['buzz', 'Vibration', ['Off', 'On']], ['full', 'Fullscreen (F)', ['Off', 'On']]].filter(r => !(NATIVE_APP && r[0] === 'full'));
@@ -238,16 +253,25 @@ function settingsTap(x, y) {   // rows of the settings panel; returns true if th
   }
   return false;
 }
+// Both stores want the privacy policy linked inside the app: a button on the title screen's Settings panel.
+// Each app links the page its store listing names. In the apps, Capacitor opens an outside address in the phone's browser.
+const PRIVACY_URL = ANDROID_APP ? 'https://dan8nod.github.io/fatcatcruz-privacy/pink-unicorn.html' : 'https://dan8nod.github.io/flying-unicorn/privacy.html';
+function privacyTap(x, y) {
+  if (Math.abs(x - W / 2) > 80 || y < 412 || y > 450) return false;
+  sfx('click');
+  try { if (NATIVE_APP) window.location.href = PRIVACY_URL; else window.open(PRIVACY_URL, '_blank', 'noopener'); } catch (e) {}
+  return true;
+}
 // ---- isometric world map: one floating island per chapter along a rainbow path; drag to scroll, tap to fly there ----
 let mapX = 0, mapDrag = null;
 const isoPos = i => ({ x: 150 + i * 178, y: 270 + Math.sin(i * 1.1) * 70 + (i % 2 ? 16 : -16) });
 const MAP_W = () => isoPos(NCH).x + 150;   // one extra island at the end: the Castle Garden walk
 function centerMap() { mapX = Math.max(0, Math.min(MAP_W() - W, isoPos(startCh).x - W / 2)); }
-function openMap() { state = 'map'; centerMap(); for (let i = 0; i < NCH; i++) loadArt('isle_' + i); ['tree_apple', 'pal_bunny', 'food_cupcake'].forEach(loadArt); audio(); sfx('click'); }
+function openMap() { state = 'map'; centerMap(); for (let i = 0; i <= NCH; i++) loadArt('isle_' + i); ['tree_apple', 'pal_bunny', 'food_cupcake'].forEach(loadArt); audio(); sfx('click'); }
 function mapPlay(i) { if (i > reached) return; startCh = i; if (sel > 1) sel = 0; chooseMode(); }
 function mapTap(x, y) {
   if (y > H - 64 && Math.abs(x - W / 2) < 80) { state = 'title'; sfx('click'); return; }
-  if (walkOpen) { const p = isoPos(NCH); if (Math.hypot(x - (p.x - mapX), y - p.y) < 72) { mode = 'solo'; players = [uni]; run = false; startWalk(); return; } }
+  if (walkOpen) { const p = isoPos(NCH); if (Math.hypot(x - (p.x - mapX), y - p.y) < 72) { mode = 'solo'; players = [uni]; run = false; startWalk(true); return; } }
   for (let i = 0; i < NCH; i++) {
     const p = isoPos(i);
     if (Math.hypot(x - (p.x - mapX), y - p.y) < 72) {
@@ -279,7 +303,7 @@ function drawMap() {
     g.beginPath(); g.moveTo(a.x, a.y + 30); g.bezierCurveTo(a.x + 80, a.y + 70, p.x - 80, p.y + 70, p.x, p.y + 30); g.stroke(); if (g.setLineDash) g.setLineDash([]);
     g.fillStyle = 'rgba(60,20,80,.18)'; g.beginPath(); g.ellipse(p.x, p.y + 78, 58, 12, 0, 0, 7); g.fill();
     g.globalAlpha = walkOpen ? 1 : .45;
-    {   // a little garden island built from the garden's own sprites
+    if (!spr('isle_27', p.x, p.y + bob, 150)) {   // garden sprites remain the fallback
       const y = p.y + bob; g.fillStyle = '#8f7f8f'; g.beginPath(); g.moveTo(p.x - 62, y + 6); g.lineTo(p.x - 30, y + 58); g.lineTo(p.x + 8, y + 72); g.lineTo(p.x + 40, y + 52); g.lineTo(p.x + 64, y + 6); g.closePath(); g.fill();
       g.fillStyle = '#a99aa8'; g.beginPath(); g.moveTo(p.x - 62, y + 6); g.lineTo(p.x - 30, y + 58); g.lineTo(p.x + 2, y + 40); g.lineTo(p.x + 64, y + 6); g.closePath(); g.fill();
       g.fillStyle = '#6cc552'; g.beginPath(); g.ellipse(p.x, y + 4, 68, 30, 0, 0, 7); g.fill(); g.fillStyle = '#9be36e'; g.beginPath(); g.ellipse(p.x, y, 64, 25, 0, 0, 7); g.fill();
@@ -314,7 +338,7 @@ function drawMap() {
 }
 function shopTap(x, y) {
   if (gate) { gateTap(x, y); return; }
-  if (y > 80 && y < 125 && (x < 205 || x > 585)) {
+  if (SHOP_PAID && y > 80 && y < 125 && (x < 205 || x > 585)) {
     shopPage = x < 205 ? 'looks' : x < 760 ? 'heroes' : 'gear'; sfx('click');
     if (shopPage !== 'looks') storeRefresh();
     if (shopPage === 'heroes') HEROES.forEach(h => ['up', 'down'].forEach(f => loadArt('skin_' + h.id + '_' + f)));
@@ -331,7 +355,7 @@ function shopTap(x, y) {
     if (Math.abs(x - cx) > 70 || y < 130 || y > 420) return;
     if (owned.includes(k.id)) { skin = k.id; sfx('click'); }
     else if (k.shoes) { shopMsg = `Find ${Math.max(0, k.shoes - shoeCount())} more golden horseshoes`; shopMsgT = 120; sfx('hurt'); }
-    else if (wallet >= k.price) { wallet -= k.price; owned.push(k.id); skin = k.id; sfx('power'); voice('vo_u_power'); shopMsg = k.name + ' look unlocked!'; shopMsgT = 120; }
+    else if (wallet >= k.price) { wallet -= k.price; owned.push(k.id); skin = k.id; sfx('buy'); voice('vo_u_power'); shopMsg = k.name + ' look unlocked!'; shopMsgT = 120; }
     else { shopMsg = `You need ${k.price - wallet} more rings`; shopMsgT = 120; sfx('hurt'); }
     saveShop();
   });
@@ -370,7 +394,16 @@ function drawSettings(title) {
     g.font = 'bold 20px "Trebuchet MS", sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(label, W / 2 - 186, y + 7);
     g.textAlign = 'right'; g.fillText(vals[k === 'full' ? +isFull() : opts[k]], W / 2 + 186, y + 7);
   });
-  g.font = 'bold 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7a1a63'; g.fillText('Tap a row to change it · tap outside to close', W / 2, 456);
+  const quit = title === 'Paused' && mode !== 'guest';   // a way back to the title screen without losing every heart
+  const priv = title === 'Settings';   // the privacy policy link (privacyTap), on the title screen only
+  if (quit || priv) { panel(W / 2 - 80, 414, 160, 34, 17, lg(0, 414, 0, 448, '#c27ab0', '#7a1a63'), '#fff'); txt(quit ? 'Menu' : 'Privacy policy', W / 2, 437, 17, '#fff'); }
+  g.font = 'bold 17px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#7a1a63'; g.fillText('Tap a row to change it · tap outside to close', W / 2, quit || priv ? 468 : 456);
+}
+const playing = () => state === 'play' || state === 'walk' || state === 'bonus';
+function togglePause() { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; }   // the host decides for both devices
+function pauseQuit() {   // the Menu button on the pause panel (also Backspace, and B or Back on a gamepad)
+  if (!paused || !playing() || mode === 'guest' || trans) return false;
+  saveBest(); saveRun(); saveShop(); toTitle(); return true;   // stays paused behind the curtain; toTitle unpauses
 }
 const touchUI = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // phones/tablets vs computers
 function isFull() { return typeof document !== 'undefined' && !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -383,41 +416,54 @@ function toggleFullscreen(onlyEnter) {
 }
 function toggleMute() { muted = !muted; saveOpt('pinkUnicornMute', muted ? 1 : 0); }
 
+// Android's Back button (index.html wires it up in the app). Returns false on the title screen, where Back leaves the app.
+function backButton() {
+  if (gate) { gate = null; return true; }
+  if (settingsOpen) { settingsOpen = false; return true; }
+  if (state === 'shop' || state === 'stickers' || state === 'map') { state = 'title'; shopPage = 'looks'; return true; }
+  if (playing()) { if (!trans) paused = !paused; return true; }
+  if (state === 'over' && !trans) { toTitle(); return true; }
+  return state !== 'title';
+}
+
 // ---- input ----
+const keyOf = e => e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;   // 'W' and 'w' are one key: Shift (dash) and Caps Lock change the case
 addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;   // typing in the lobby
-  keys[e.key] = true;
-  if (e.key === 'm') toggleMute();
-  if (e.key === 'f' && !NATIVE_APP) toggleFullscreen();
-  if ((state === 'stickers' || state === 'shop') && e.key === 'Escape') { gate = null; state = 'title'; return; }
-  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && e.key === 'b') openStickers();
-  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && e.key === 'g') openGift();
+  const key = keyOf(e); keys[key] = true;
+  if (key === 'm') toggleMute();
+  if (key === 'f' && !NATIVE_APP) toggleFullscreen();
+  if (state === 'title' && settingsOpen) { if (key === 'Escape' || key === 'Enter' || key === ' ') settingsOpen = false; return; }   // the menu behind the panel stays put
+  if ((state === 'stickers' || state === 'shop') && key === 'Escape') { gate = null; state = 'title'; return; }
+  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && key === 'b') openStickers();
+  if (state === 'title' && !trans && !settingsOpen && mode !== 'guest' && key === 'g') openGift();
   if (state === 'map') {
-    if (e.key === 'ArrowLeft') { startCh = Math.max(0, startCh - 1); centerMap(); }
-    if (e.key === 'ArrowRight') { startCh = Math.min(reached, startCh + 1); centerMap(); }
-    if (e.key === 'Enter' || e.key === ' ') { mapPlay(startCh); return; }
-    if (e.key === 'Escape') state = 'title';
+    if (key === 'ArrowLeft') { startCh = Math.max(0, startCh - 1); centerMap(); }
+    if (key === 'ArrowRight') { startCh = Math.min(reached, startCh + 1); centerMap(); }
+    if (key === 'Enter' || key === ' ') { mapPlay(startCh); return; }
+    if (key === 'Escape') state = 'title';
     return;
   }
   if (state === 'title' && !trans) {
-    if (e.key === 'ArrowUp') { sel = (sel + MENU.length - 1) % MENU.length; audio(); sfx('click'); }
-    if (e.key === 'ArrowDown') { sel = (sel + 1) % MENU.length; audio(); sfx('click'); }
-    if (e.key === 'ArrowLeft') startCh = Math.max(0, startCh - 1);
-    if (e.key === 'ArrowRight') startCh = Math.min(reached, startCh + 1);
-    if (e.key === 'e') { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); }
-    if (e.key >= '1' && e.key <= String(MENU.length)) { sel = +e.key - 1; press(); }
+    if (key === 'ArrowUp') { sel = (sel + MENU.length - 1) % MENU.length; audio(); sfx('click'); }
+    if (key === 'ArrowDown') { sel = (sel + 1) % MENU.length; audio(); sfx('click'); }
+    if (key === 'ArrowLeft') startCh = Math.max(0, startCh - 1);
+    if (key === 'ArrowRight') startCh = Math.min(reached, startCh + 1);
+    if (key === 'e') { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); }
+    if (key >= '1' && key <= String(MENU.length)) { sel = +key - 1; press(); }
   }
-  if (e.key === 'p' || e.key === 'Escape') paused = !paused && (state === 'play' || state === 'walk');
-  if (state === 'walk' && !paused && (e.key === 'ArrowUp' || e.key === 'w')) { if (!e.repeat) walkJump(); return; }
-  if (state === 'play' && !paused && (e.key === 'z' || e.key === 'Enter')) { nova(); return; }
-  if (state === 'play' && !paused && (e.key === ' ' || e.key === 'Shift' || e.key === 'x' || e.key === 'q')) {   // dash (local 2P: Q dashes player 2)
-    const who = mode === 'local' && e.key === 'q' ? p2 : mode === 'guest' ? null : uni;
+  if (key === 'Backspace' && pauseQuit()) return;
+  if (!trans && !e.repeat && (key === 'p' || key === 'Escape') && (paused || playing())) togglePause();
+  if (state === 'walk' && !paused && (key === 'ArrowUp' || key === 'w')) { if (!e.repeat) walkJump(); return; }
+  if (state === 'play' && !paused && (key === 'z' || key === 'Enter')) { nova(); return; }
+  if (state === 'play' && !paused && (key === ' ' || key === 'Shift' || key === 'x' || key === 'q')) {   // dash (local 2P: Q dashes player 2)
+    const who = mode === 'local' && key === 'q' ? p2 : mode === 'guest' ? null : uni;
     if (who) dash(who); else net.sendR('{"p":3}');
     return;
   }
-  if (e.key === ' ' || e.key === 'Enter') press();
+  if (key === ' ' || key === 'Enter') press();
 });
-addEventListener('keyup', e => keys[e.key] = false);
+addEventListener('keyup', e => keys[keyOf(e)] = false);
 function pointer(e) {
   const r = cv.getBoundingClientRect();
   for (const p of e.touches ? [...e.touches] : [e]) {   // in 2-player games the right half of the screen steers player 2
@@ -427,11 +473,12 @@ function pointer(e) {
     who.ty = y; who.tx = mode === 'local' && players.length > 1 ? (who === p2 ? x - W / 2 : x) * 1.4 : x;
   }
 }
-addEventListener('blur', () => { if (state === 'play' || state === 'bonus' || state === 'walk') paused = true; });
+function dropKeys() { for (const k in keys) keys[k] = false; }   // the key-up goes to whatever has focus now
+addEventListener('blur', () => { dropKeys(); if (state === 'play' || state === 'bonus' || state === 'walk') paused = true; });
 // iOS only unlocks sound on touchend / click, so try again on those too; resume audio when coming back to the app.
 addEventListener('touchend', () => audio(), { passive: true });
 addEventListener('click', () => audio());
-if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof ac !== 'undefined' && ac && ac.state !== 'running') ac.resume(); if (document.hidden) saveShop(); else storeRefresh(); });
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { audioHidden(document.hidden); if (document.hidden) { dropKeys(); saveShop(); } else storeRefresh(); });
 cv.addEventListener('mousemove', pointer);
 cv.addEventListener('touchmove', e => { pointer(e); e.preventDefault(); }, { passive: false });
 const MENU = ['1 Player', '2 Players · one screen', '2 Devices · online', 'Rainbow Run · endless'].filter(s => !(NATIVE_APP && s.startsWith('2 Devices')));
@@ -445,7 +492,7 @@ cv.addEventListener('pointerdown', e => {
     who.lastTap = now;
   }
   if (state === 'title' && !trans) {
-    if (settingsOpen) { if (!settingsTap(x, y)) settingsOpen = false; return; }
+    if (settingsOpen) { if (!privacyTap(x, y) && !settingsTap(x, y)) settingsOpen = false; return; }
     if (Math.hypot(x - (W - 40), y - 40) < 24) { settingsOpen = true; audio(); sfx('click'); return; }
     if (y > 452 && y < 484) { if (x < W / 2 - 150) startCh = Math.max(0, startCh - 1); else if (x > W / 2 + 150) startCh = Math.min(reached, startCh + 1); else { openMap(); return; } }
     if (x < 220 && y > 488) { easy = !easy; saveOpt('pinkUnicornEasy', easy ? 1 : 0); return; }
@@ -457,12 +504,12 @@ cv.addEventListener('pointerdown', e => {
   if (state === 'shop') { shopTap(x, y); return; }
   if (state === 'stickers') { stickerTap(x, y); return; }
   if (state === 'map') { mapDrag = { x, mx: mapX, moved: false }; return; }
-  if (state === 'play' && paused && mode !== 'guest' && settingsTap(x, y)) return;
+  if (paused && Math.abs(x - W / 2) < 80 && y > 412 && y < 450 && pauseQuit()) return;   // Menu button on the pause panel
+  if (paused && playing() && mode !== 'guest' && settingsTap(x, y)) return;
   if (state === 'over' && Math.abs(x - W / 2) < 80 && y > H - 74 && y < H - 22) { toTitle(); return; }   // Menu button
-  if ((state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { paused = !paused; return; }
-  if (state === 'walk' && paused && settingsTap(x, y)) return;
+  if (!trans && (state === 'bonus' || state === 'walk') && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { togglePause(); return; }
   if (state === 'play') {   // on-screen pause / mute buttons for touch screens
-    if (Math.hypot(x - (W - 40), y - (H - 34)) < 24) { if (mode === 'guest') net.sendR('{"p":2}'); else paused = !paused; return; }
+    if (!trans && Math.hypot(x - (W - 40), y - (H - 34)) < 24) { togglePause(); return; }
     if (Math.hypot(x - (W - 94), y - (H - 34)) < 24) { toggleMute(); return; }
     if (Math.hypot(x - 44, y - (H - 44)) < 30) { nova(); return; }   // Sparkle Meter button
   }
@@ -470,6 +517,7 @@ cv.addEventListener('pointerdown', e => {
 });
 function press() {
   audio();
+  if (state === 'title' && settingsOpen) { settingsOpen = false; return; }   // gamepad A or Start
   if (mode === 'guest') { net.sendR('{"p":1}'); return; }
   if (trans) return;
   if (paused) { paused = false; return; }
@@ -495,7 +543,7 @@ const net = { role: null, open: false, ev: [], remoteTy: null, ntk: 0, send() {}
 function netEv(e) { if (net.role === 'host' && net.open && net.ev.length < 60) net.ev.push(e); }   // sounds/bursts for the guest
 const rd = o => Math.round(o * 10) / 10;
 function netSnap() {
-  net.send(JSON.stringify({ st: state, ch, t, sc: score, l: lives, cb: combo, cl: clear, pa: paused ? 1 : 0, w: warn, sk: shake,
+  net.send(JSON.stringify({ st: state, en: ending, ch, t, sc: score, l: lives, cb: combo, cl: clear, pa: paused ? 1 : 0, w: warn, sx: shake,   // sx = screen shake, sk = unicorn look
     tr: trans ? [trans.t, trans.label || ''] : 0, sk: skin, mt: [meter, novaT], pl: pal ? [rd(pal.x), rd(pal.y), pal.t] : 0, rs: [stat.rings, stat.ringsAll, stat.foes, stat.hits, stat.stars],
     u: [rd(uni.x), rd(uni.y), uni.flash, uni.shield, uni.rapid, uni.triple, uni.magnet, rd(uni.tilt * 100) / 100, uni.dash], p: [p2.x, rd(p2.y), p2.flash, p2.shield, p2.rapid, p2.triple, p2.magnet],
     b: boss ? [rd(boss.x), rd(boss.y), boss.hp, boss.max] : 0,
@@ -503,7 +551,7 @@ function netSnap() {
     sh: shots.map(q => [rd(q.x), rd(q.y), q.m ? 1 : 0, rd(q.vy || 0), q.w || 0, rd(q.vx || 0)]), wp: [uni.weapon || '', uni.weaponT || 0, p2.weapon || '', p2.weaponT || 0], bo: bolts.map(b => [rd(b.x), rd(b.y), rd(b.vx), rd(b.vy)]), ev: net.ev.splice(0) }));
 }
 function applySnap(m) {
-  state = m.st; ch = m.ch; useChapterArt(ch); t = m.t; score = m.sc; lives = m.l; combo = m.cb; clear = m.cl; paused = !!m.pa; warn = m.w; shake = m.sk;
+  state = m.st; ending = m.en || 0; ch = m.ch; useChapterArt(ch); t = m.t; score = m.sc; lives = m.l; combo = m.cb; clear = m.cl; paused = !!m.pa; warn = m.w; shake = m.sx || 0;
   trans = m.tr ? { t: m.tr[0], label: m.tr[1] } : null;
   hostSkin = m.sk || ''; if (m.mt) [meter, novaT] = m.mt; pal = m.pl ? { x: m.pl[0], y: m.pl[1], t: m.pl[2] } : null;
   if (m.rs) [stat.rings, stat.ringsAll, stat.foes, stat.hits, stat.stars] = m.rs;
@@ -516,7 +564,7 @@ function applySnap(m) {
   for (const e of m.ev) { if (e[0] === 'x') sfx(e[1], e[2]); else if (e[0] === 'v') voice(e[1]); else if (e[0] === 'b') boom(e[1], e[2], e[3], e[4]); }
 }
 function guestTick() {   // between snapshots: keep things moving smoothly and steer the mermaid
-  t++;
+  t++; if (state === 'ending') ending++;
   const kx = (l, r) => (keys[r] ? 1 : 0) - (keys[l] ? 1 : 0);
   steerDir(p2, kx('ArrowLeft', 'ArrowRight') + kx('a', 'd') + padX[0], kx('ArrowUp', 'ArrowDown') + kx('w', 's') + padDir[0]);
   if ((state === 'play' || state === 'bonus') && !paused) { movePlayer(p2); if (state === 'play') stageTick(false); }
@@ -539,7 +587,8 @@ function netMenu() {
   if (net.open && net.role === 'host') { mode = 'host'; start(startCh, true); return; }
   if (typeof showLobby === 'function') showLobby(); else { lobbyMsg = 'Online play is not available here'; lobbyT = 180; }
 }
-// ---- gamepads: first pad steers player 1, second pad player 2; A = start/tap, Start = pause ----
+// ---- gamepads: first pad steers player 1, second pad player 2; A = start/tap, Start = pause, B or Back = go back ----
+// Title: up/down picks the mode, left/right the chapter, Y opens the map. Map: left/right, A flies there, B goes back.
 let padPrev = {}, padDir = [0, 0], padX = [0, 0];
 function pollPads() {
   padDir = [0, 0]; padX = [0, 0];
@@ -551,12 +600,20 @@ function pollPads() {
     padDir[i] = d;
     let dx = Math.abs(gp.axes[0] || 0) > .25 ? gp.axes[0] : 0; if (b(14)) dx = -1; if (b(15)) dx = 1;
     padX[i] = dx;
-    const prev = padPrev[gp.index] || {}, cur = { a: b(0), s: b(9), up: d < 0, down: d > 0, dash: b(1) || b(2), nova: b(3) };
-    if (state === 'title' && !trans) { if (cur.up && !prev.up) sel = (sel + MENU.length - 1) % MENU.length; if (cur.down && !prev.down) sel = (sel + 1) % MENU.length; }
+    const prev = padPrev[gp.index] || {}, cur = { a: b(0), s: b(9), up: d < 0, down: d > 0, left: dx < 0, right: dx > 0, dash: b(1) || b(2), nova: b(3), b: b(1), back: b(8) };
+    if (state === 'title' && !trans && !settingsOpen) {
+      if (cur.up && !prev.up) sel = (sel + MENU.length - 1) % MENU.length; if (cur.down && !prev.down) sel = (sel + 1) % MENU.length;
+      if (cur.left && !prev.left) startCh = Math.max(0, startCh - 1); if (cur.right && !prev.right) startCh = Math.min(reached, startCh + 1);
+      if (cur.nova && !prev.nova && mode !== 'guest') { openMap(); padPrev[gp.index] = cur; return; }
+    } else if (state === 'map') {
+      if (cur.left && !prev.left) { startCh = Math.max(0, startCh - 1); centerMap(); } if (cur.right && !prev.right) { startCh = Math.min(reached, startCh + 1); centerMap(); }
+      if (cur.a && !prev.a) { mapPlay(startCh); padPrev[gp.index] = cur; return; }
+    }
+    if (mode !== 'guest' && ((cur.back && !prev.back) || (cur.b && !prev.b && (paused || !playing())))) { if (!pauseQuit()) backButton(); padPrev[gp.index] = cur; return; }
     if (cur.a && !prev.a) press();
     if (cur.nova && !prev.nova && state === 'play') nova();
     if (cur.dash && !prev.dash && state === 'play') { const p = mode === 'guest' ? null : players[i]; if (p) dash(p); else net.sendR('{"p":3}'); }
-    if (cur.s && !prev.s) { if (state === 'play') paused = !paused; else press(); }
+    if (cur.s && !prev.s && !trans) { if (playing()) togglePause(); else press(); }
     padPrev[gp.index] = cur;
   });
 }
@@ -566,27 +623,36 @@ function pollPads() {
 // ---- game flow ----
 // A rainbow curtain sweeps across; fn runs when the screen is fully covered.
 // Even chapters sweep left, odd chapters sweep right; the next stop's name shows at full cover.
+function resetClocks() { for (const p of [uni, p2]) { p.stompT = p.lastFlap = -999; p.stompChain = 0; } }   // these remember a value of t: call whenever t restarts
 function go(fn, label) { if (!trans) trans = { t: 0, fn, label }; }
 function start(c, fresh) {
-  useChapterArt(c);   // start loading while the rainbow curtain plays
+  if (trans) return;   // already on the way somewhere
+  chapterArt(c).forEach(loadArt);   // start loading while the rainbow curtain plays
   go(() => {
-    if (c > reached) { reached = c; saveOpt('pinkUnicornReached', c); }
-    ch = c; t = 0; pops = []; pal = null; stageReset(); Object.assign(stat, { rings: 0, ringsAll: 0, foes: 0, hits: 0, stars: 0, sights: 0 }); things = []; shots = []; bolts = []; boss = null; clear = 0;
+    useChapterArt(c);   // the screen is covered: now the old chapter's art can go
+    if (!run && c > reached) { reached = c; saveOpt('pinkUnicornReached', c); }
+    ch = c; t = 0; resetClocks(); pops = []; pal = null; stageReset(); Object.assign(stat, { rings: 0, ringsAll: 0, foes: 0, hits: 0, stars: 0, sights: 0 }); things = []; shots = []; bolts = []; boss = null; clear = 0;
     players = mode === 'solo' ? [uni] : [uni, p2];
     for (const p of [uni, p2]) { p.flash = p.shield = p.rapid = p.triple = p.magnet = p.weaponT = p.stompInv = p.squash = 0; p.weapon = ''; p.x = p.tx = p.i ? 110 : 150; p.y = p.ty = H / 2 + (p.i ? 60 : -30); p.vx = p.vy = p.tilt = p.dash = p.dashCd = 0; }
     if (c === 0 || fresh) { score = 0; meter = 0; lives = (mode === 'solo' ? 3 : 5) + (easy ? 2 : 0); }
-    novaT = 0;
+    novaT = shake = 0; bonusDone = -1;
     combo = 0; state = run ? 'play' : 'chapter'; ending = 0;
     sfx('start');
   }, `Chapter ${c + 1} · ${CHAPTERS[c].name}`);
 }
-function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; }, 'Pink Unicorn'); }
+function toTitle() { go(() => { state = 'title'; ending = 0; t = 0; run = false; paused = false; shake = 0; }, 'Pink Unicorn'); }
 function saveBest() { if (score > best) { best = score; try { localStorage.setItem('pinkUnicornBest', best); } catch (e) {} } }
+function saveRun() {   // a Rainbow Run is over: hearts gone, or Menu on the pause panel
+  if (!run) return;
+  if (score >= 5000) award('run');
+  if (score > bestRun) { bestRun = score; saveOpt('pinkUnicornBestRun', bestRun); }
+}
 function hurt(p = uni) {
   if (p.flash > 0 || p.shield > 0 || p.dash > 0 || p.stompInv > 0) return;
+  if (run && trans && trans.t < 35) return;   // the curtain to the next stretch is closing: this one is already won
   if (tour() && state === 'play') { bump(p); return; }   // reef ride: bumps never cost a heart (stages.js)
   lives--; stat.hits++; combo = 0; p.flash = 90; buzz(70); shake = 12; sfx('hurt'); if (lives === 1) voice('vo_u_low'); else bark(lives % 2 ? 'vo_u_hurt' : 'vo_m_look', .8);
-  if (lives <= 0) { state = 'over'; t = 0; saveBest(); if (run && score >= 5000) award('run'); if (run && score > bestRun) { bestRun = score; saveOpt('pinkUnicornBestRun', bestRun); } sfx('over'); voice('vo_u_over'); }
+  if (lives <= 0) { state = 'over'; t = 0; saveBest(); saveRun(); sfx('over'); voice('vo_u_over'); }
 }
 function boom(x, y, col, n = 12) { netEv(['b', x | 0, y | 0, col, n]); if (!fx) n >>= 1; for (let i = 0; i < n; i++) sparks.push({ x, y, vx: (Math.random() - .5) * 8, vy: (Math.random() - .5) * 8, l: 30, col }); }
 const hit = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
@@ -891,7 +957,7 @@ function drawGiftBox(x, y) {
 }
 function drawToasts() {
   const q = toasts[0]; if (!q) return;
-  const k = Math.min(1, Math.min(200 - q.l, q.l) / 16), y = 62 - (1 - k) * 110;
+  const k = Math.min(1, Math.min(200 - q.l, q.l) / 16), y = state === 'results' ? H - 78 + (1 - k) * 110 : 62 - (1 - k) * 110;   // below the results card, not over its heading
   g.save(); g.globalAlpha = k;
   panel(W / 2 - 170, y, 340, 68, 34, lg(0, y, 0, y + 68, '#ff5fb8', '#7d4fe0'), '#ffd84a');
   g.fillStyle = '#fff'; g.beginPath(); g.arc(W / 2 - 136, y + 34, 28, 0, 7); g.fill();
@@ -925,7 +991,6 @@ function stomp(p, o) {
 function update() {
   t++;
   for (const p of players) { for (const k of ['flash', 'shield', 'rapid', 'triple', 'magnet', 'weaponT', 'stompInv', 'squash', 'hornFx']) if (p[k] > 0) p[k]--; if (p.weapon && !(p.weaponT > 0)) p.weapon = ''; }
-  if (shake > 0) shake--;
   if (warn > 0) warn--;
   if (novaT > 0) novaT--;
   stepPlayers();
@@ -1015,7 +1080,8 @@ function update() {
     const ph = bossPhase();
     if (ph > (boss.ph || 0)) { boss.ph = ph; shake = 16; sfx('warn'); if (ph === 1) setTimeout(() => bark('vo_u_half', 1), 900); pop(boss.x, boss.y - 110, ph === 1 ? 'Grrr!' : 'SUPER grumpy!', '#ff6b8b'); }
     boss.x += (W - 170 + Math.sin(t / 55) * 70 * ph - boss.x) * .03;
-    boss.y = H / 2 + Math.sin(t / (40 - ph * 8)) * (H / 2 - 100);
+    boss.a = boss.a === undefined ? t / 40 : boss.a + 1 / (40 - ph * 8);   // a running angle, so getting angrier changes the speed and not the place
+    boss.y = H / 2 + Math.sin(boss.a) * (H / 2 - 100);
     bossFire();
   }
   for (const b of bolts) { b.x += b.vx; b.y += b.vy; const bp = players.find(p => hit(b, p, 28)); if (bp) { b.dead = true; hurt(bp); } if (b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20) b.dead = true; }
@@ -1025,6 +1091,8 @@ function update() {
 function showResults() {
   stat.stars = 1 + (stat.hits <= 1 ? 1 : 0) + (stat.rings >= Math.max(1, stat.ringsAll) * .7 ? 1 : 0);
   if (stat.stars > (starsBest[ch] || 0)) { starsBest[ch] = stat.stars; saveOpt('pinkUnicornStars', JSON.stringify(starsBest)); }
+  if (ch + 1 >= NCH) { walkOpen = true; saveOpt('pinkUnicornWalk', 1); }   // unlock what comes next now: the player may leave before it starts
+  else if (ch + 1 > reached) { reached = ch + 1; saveOpt('pinkUnicornReached', reached); }
   if (players.length > 1) award('team'); stickerCheck();
   state = 'results'; t = 0;
 }
@@ -1033,7 +1101,7 @@ let bonusDone = -1, bonusEnd = 0;
 function startBonus() {
   bonusDone = ch; loadArt('isle_' + ch);
   go(() => {
-    state = 'bonus'; t = 0; bonusEnd = 0; shots = []; bolts = []; boss = null; clear = 0; stageReset();
+    state = 'bonus'; t = 0; resetClocks(); bonusEnd = 0; shots = []; bolts = []; boss = null; clear = 0; stageReset();
     things = [];
     for (let i = 0; i < 14; i++) {   // gems spread over the island's top in an isometric diamond
       const a = i / 14 * 6.283 + (i % 2) * .4, r = .35 + (i * 37 % 10) / 15;
@@ -1082,6 +1150,7 @@ function drawBonus() {
   if (paused) drawSettings('Paused');
 }
 function nextChapter() {
+  if (trans) return;   // the results card and the bonus round ask again every tick
   if (!run && (ch + 1) % 3 === 0 && bonusDone !== ch && ch < NCH - 1 && state === 'results') { startBonus(); return; }
   ch + 1 >= CHAPTERS.length ? (run ? startEnding() : startWalk()) : start(ch + 1);   // the Castle Garden walk (stages.js) leads into the ending
 }
@@ -2103,7 +2172,7 @@ function draw() {
         panel(16, 18, 168, 44, 22, lg(0, 18, 0, 62, '#ff8fd0', '#e8279a'), '#fff');
         g.font = 'bold 19px "Trebuchet MS", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('Shop', 34, 47);
         g.strokeStyle = '#ffd84a'; g.lineWidth = 4; g.beginPath(); g.arc(102, 40, 8, 0, 7); g.stroke(); g.fillText(wallet, 116, 47);
-        g.textAlign = 'right'; g.fillText((bestRun ? 'Best run ' + bestRun + '   ·   ' : '') + 'Horseshoes ' + shoeCount() + '/' + NCH * 3, W - 72, 46);
+        g.textAlign = 'right'; g.fillText((bestRun ? 'Best run ' + bestRun + '   ·   ' : '') + 'Horseshoes ' + shoeCount() + '/' + NCH * 3, W - 82, 46);
         if (mode !== 'guest') {
           panel(16, 68, 168, 36, 18, lg(0, 68, 0, 104, '#c4a2ff', '#7d4fe0'), '#fff'); star(38, 86, 11, t / 40, '#ffd84a'); txt(`Stickers ${stickerCount()}/${STICKERS.length}`, 110, 92, 16, '#fff');
           if (giftReady()) { panel(16, 110, 168, 36, 18, lg(0, 110, 0, 146, '#ffe27a', '#ffb300'), '#fff'); drawGiftBox(38, 129); txt('Daily gift!', 110, 134, 17, '#fff'); }
@@ -2148,7 +2217,7 @@ function draw() {
       if (state !== 'chapter' && state !== 'results') hud();
       if (state === 'play' && (ch === 0 || tour()) && !boss && t < 600) {   // first-time tips
         const tip = tour() ? (t < 300 ? 'Fly close to the sea friends to say hi!' : 'Your stars find the grumpy fish by themselves') : t < 300 ? 'Drag, or use the arrows, to fly anywhere' : 'Double-tap, Space or B to dash through danger!';
-        g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); panel(W / 2 - 230, 64, 460, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, 89, 17, '#fff'); g.globalAlpha = 1;
+        g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); const ty = tour() ? 120 : 64; panel(W / 2 - 230, ty, 460, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, ty + 25, 17, '#fff'); g.globalAlpha = 1;
       }
       const c = CHAPTERS[ch];
       if (boss && !clear) { panel(W / 2 - 110, H - 40, 220, 28, 14, 'rgba(122,26,99,.6)'); txt(c.boss, W / 2, H - 20, 17, '#fff'); }
@@ -2179,6 +2248,7 @@ function loop() {
   pollPads();
   music();
   if (mode === 'guest') { guestTick(); return; }
+  if (shake > 0) shake--;   // here and not in update(), so it also runs out on pause, Game Over and the menus
   if (state === 'bonus') { if (!paused) bonusUpdate(); for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.l--; } sparks = sparks.filter(p => p.l > 0); for (const q of pops) { q.y -= .9; q.l--; } pops = pops.filter(q => q.l > 0); if (trans) { if (++trans.t === 35) trans.fn(); if (trans.t >= 70) trans = null; } if (mode === 'host' && net.open && ++net.ntk % 2 === 0) netSnap(); return; }
   if (state === 'walk') { if (!paused) walkUpdate(); for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.l--; } sparks = sparks.filter(p => p.l > 0); for (const q of pops) { q.y -= .9; q.l--; } pops = pops.filter(q => q.l > 0); if (trans) { if (++trans.t === 35) trans.fn(); if (trans.t >= 70) trans = null; } if (mode === 'host' && net.open && ++net.ntk % 2 === 0) netSnap(); return; }
   if (state === 'loading') { t++; const need = CORE_ART.length + 2, have = Object.keys(IMG).length; if (have >= need || t > 360) { state = 'title'; t = 0; } return; }
@@ -2218,6 +2288,6 @@ function frame(now) {
   if (acc > STEP * 2) acc = 0;
   if (n) draw();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') paused = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) paused = true; });
 requestAnimationFrame(frame);
 storeRefresh();

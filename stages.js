@@ -12,7 +12,7 @@ const STAGES = [
   { amb: 'amb_breeze', wx: [[0, 'sunbeams', .6, 0], [25, 'sparkle', .6, 0]], ev: [[10, 'rainbow'], [22, 'golden'], [30, 'shower']] },
   { amb: 'amb_sea', wx: [[0, 'sunbeams', .4, 0], [20, 'rain', .45, .5], [32, 'sunbeams', .5, 0]], ev: [[8, 'flyby', 'fx_whale', 380, 190, -1.6, 'whale'], [33, 'rainbow'], [26, 'golden']] },
   { amb: 'amb_night', wx: [[0, 'sparkle', .4, 0], [15, 'meteors', .8, 0]], ev: [[10, 'flyby', 'fx_comet', 120, 110, -6, 'comet'], [18, 'shower'], [30, 'golden']] },
-  { amb: 'amb_wind', wx: [[0, 'snow', .4, .3], [18, 'snow', 1, 1.4], [32, 'snow', .5, .3]], ev: [[17, 'gust'], [24, 'flyby', 'fx_comet', 100, 110, -6, 'comet'], [34, 'golden']] },
+  { amb: 'amb_snow', wx: [[0, 'snow', .4, .3], [18, 'snow', 1, 1.4], [32, 'snow', .5, .3]], ev: [[17, 'gust'], [24, 'flyby', 'fx_comet', 100, 110, -6, 'comet'], [34, 'golden']] },
   { amb: 'amb_desert', wx: [[0, 'sunbeams', .5, 0], [16, 'sand', .9, 1.4], [30, 'sunbeams', .5, 0]], ev: [[10, 'flyby', 'fx_phoenix', 150, 150, -3, 'phoenix'], [16, 'gust'], [34, 'rainbow']] },
   { amb: 'amb_underwater', wx: [[0, 'sunbeams', .5, 0]], ev: [[3, 'sight', 'fx_turtle', 300, 170, -1.5, 'splash', 'vo_s_turtle', 'Look! A sea turtle!', 'turtle'], [10, 'rainbow'],   // reef ride (see "Reef ride" below)
     [15, 'sight', 'fx_dolphin', 230, 190, -2, 'splash', 'vo_s_dolphin', 'Dolphins!', 'dolphins'], [25, 'sight', 'fx_whale', 250, 230, -1.3, 'whale', 'vo_ev_whale', 'Look! A whale!', 'whale'], [31, 'shower'],
@@ -22,17 +22,17 @@ const STAGES = [
   { amb: 'amb_forest', wx: [[0, 'sunbeams', .4, 0], [18, 'fog', .5, 0], [34, 'sparkle', .5, 0]], ev: [[10, 'flyby', 'fx_fairy', 210, 110, -2.2, 'fairy'], [26, 'golden'], [40, 'shower']] },
   { amb: 'amb_breeze', wx: [[0, 'sparkle', .6, 0], [20, 'confetti', .8, .3]], ev: [[8, 'rainbow'], [18, 'flyby', 'fx_train', 170, 130, -3, 'train'], [30, 'shower'], [40, 'golden']] },
   { amb: 'amb_night', wx: [[0, 'sparkle', .5, 0], [20, 'fog', .6, 0], [40, 'meteors', .6, 0]], ev: [[14, 'flyby', 'fx_koi', 400, 150, -1.8, 'splash'], [30, 'golden'], [42, 'shower']] },
-  { amb: 'amb_breeze', wx: [[0, 'petals', .5, .4], [20, 'petals', 1.2, 1.4], [38, 'petals', .6, .4]], ev: [[10, 'flyby', 'fx_dragon', 150, 210, -2.4, 'dragon'], [20, 'gust'], [36, 'golden']] },
+  { amb: 'amb_meadow', wx: [[0, 'petals', .5, .4], [20, 'petals', 1.2, 1.4], [38, 'petals', .6, .4]], ev: [[10, 'flyby', 'fx_dragon', 150, 210, -2.4, 'dragon'], [20, 'gust'], [36, 'golden']] },
   { amb: 'amb_waterfall', wx: [[0, 'sunbeams', .5, 0], [16, 'rain', .5, .3], [28, 'sunbeams', .6, 0]], ev: [[10, 'rainbow'], [22, 'flyby', 'fx_phoenix', 140, 150, -3, 'phoenix'], [32, 'rainbow'], [42, 'golden']] },
   { amb: 'amb_carnival', wx: [[0, 'sparkle', .5, 0], [10, 'fireworks', .8, 0]], ev: [[12, 'flyby', 'fx_airship', 150, 160, -1.6, 'airship'], [25, 'shower'], [38, 'golden']] },
-  { amb: 'amb_breeze', wx: [[0, 'sunbeams', .6, 0], [18, 'pollen', .8, 1.3], [34, 'sunbeams', .5, 0]], ev: [[12, 'flyby', 'fx_airship', 150, 150, -1.8, 'airship'], [18, 'gust'], [30, 'rainbow'], [42, 'golden']] },
+  { amb: 'amb_meadow', wx: [[0, 'sunbeams', .6, 0], [18, 'pollen', .8, 1.3], [34, 'sunbeams', .5, 0]], ev: [[12, 'flyby', 'fx_airship', 150, 150, -1.8, 'airship'], [18, 'gust'], [30, 'rainbow'], [42, 'golden']] },
   { amb: 'amb_lava', wx: [[0, 'embers', .6, 0], [22, 'embers', 1.2, 0]], ev: [[20, 'eruption'], [30, 'flyby', 'fx_phoenix', 140, 170, -3, 'phoenix'], [44, 'golden']] },
   { amb: 'amb_space', wx: [[0, 'sparkle', .6, 0], [14, 'meteors', 1, 0]], ev: [[8, 'flyby', 'fx_whale', 180, 250, -1.2, 'whale'], [20, 'shower'], [32, 'flyby', 'fx_comet', 100, 110, -7, 'comet'], [44, 'golden']] },
   { amb: 'amb_forest', wx: [[0, 'leaves', .5, .4], [20, 'leaves', 1.2, 1.5], [36, 'rain', .4, .3]], ev: [[20, 'gust'], [30, 'golden'], [44, 'shower']] },
   { amb: 'amb_wind', wx: [[0, 'sunbeams', .5, 0], [20, 'wind', .9, 1.6], [38, 'sunbeams', .5, 0]], ev: [[8, 'flyby', 'fx_airship', 140, 180, -1.4, 'airship'], [20, 'gust'], [34, 'rainbow'], [44, 'golden']] },
   { amb: 'amb_city', wx: [[0, 'rain', .4, .2], [18, 'rain', .9, .4], [34, 'sparkle', .5, 0]], ev: [[12, 'flyby', 'fx_train', 150, 120, -3.4, 'train'], [36, 'shower'], [46, 'golden']] },
-  { amb: 'amb_breeze', wx: [[0, 'petals', .5, .3], [24, 'confetti', .6, .3]], ev: [[10, 'golden'], [22, 'shower'], [34, 'rainbow']] },
-  { amb: 'amb_wind', wx: [[0, 'snow', .5, .2], [20, 'snow', 1.3, 1.8], [38, 'sparkle', .6, 0]], ev: [[20, 'gust'], [30, 'flyby', 'fx_comet', 100, 110, -6, 'comet'], [44, 'golden']] },
+  { amb: 'amb_meadow', wx: [[0, 'petals', .5, .3], [24, 'confetti', .6, .3]], ev: [[10, 'golden'], [22, 'shower'], [34, 'rainbow']] },
+  { amb: 'amb_snow', wx: [[0, 'snow', .5, .2], [20, 'snow', 1.3, 1.8], [38, 'sparkle', .6, 0]], ev: [[20, 'gust'], [30, 'flyby', 'fx_comet', 100, 110, -6, 'comet'], [44, 'golden']] },
   { amb: 'amb_workshop', wx: [[0, 'confetti', .4, 0], [24, 'confetti', .9, .3]], ev: [[10, 'flyby', 'fx_train', 180, 130, -3, 'train'], [26, 'shower'], [40, 'golden']] },
   { amb: 'amb_night', wx: [[0, 'embers', .5, 0], [20, 'fireworks', .7, 0]], ev: [[10, 'flyby', 'fx_dragon', 140, 210, -2.2, 'dragon'], [24, 'flyby', 'fx_koi', 400, 140, -1.6, 'splash'], [34, 'shower'], [46, 'golden']] },
   { amb: 'amb_jungle', wx: [[0, 'sunbeams', .5, 0], [16, 'rain', 1, .4], [32, 'fog', .6, 0]], ev: [[10, 'flyby', 'fx_fairy', 190, 110, -2, 'fairy'], [28, 'rainbow'], [44, 'golden']] },
@@ -59,13 +59,13 @@ function stageTick(host) {
   windX += (wantWind - windX) * .03;
   if (wxType === 'storm' && t % 260 === 130 && host) sfx('thunder');
   if (wxType === 'fireworks' && t % 70 === 0 && host) sfx('firework');
+  if (banner && (!live || t > banner.until)) banner = null;   // before the return: a boss ends it too
   if (!live) return;
   for (const e of S.ev) if (Math.round(e[0] * 60) === t) stageFire(e, host);
   if (host) S.ev.forEach((e, i) => {   // a sea friend says hi when you fly close
     if (e[1] !== 'sight' || sightMet[i]) return; const q = sightPos(e);
     if (q && players.some(p => Math.hypot(p.x - q.x, p.y - q.y) < e[4] * .45 + 34)) meetSight(i, e, q);
   });
-  if (banner && t > banner.until) banner = null;
 }
 function stageFire(e, host) {
   const k = e[1];
@@ -300,9 +300,9 @@ const WALK_ART = ['bg_walk', 'uni_stand', 'uni_eat', 'tree_apple', 'food_apple',
 const PALS = [[0, "I'm not grumpy anymore. Thank you!"], [4, 'This garden is so pretty!'], [9, "Have a cupcake! They're sweet now!"], [14, 'I planted sunflowers for you!'], [21, 'Brrr... I mean, hooray!']];
 let wk = null, walkOpen = false;
 try { walkOpen = localStorage.getItem('pinkUnicornWalk') === '1'; } catch (e) {}
-function startWalk() {
+function startWalk(fresh) {   // fresh: opened from the map, so the score starts again; after the castle it carries on
   WALK_ART.forEach(loadArt); walkOpen = true; saveOpt('pinkUnicornWalk', 1);
-  go(() => { state = 'walk'; t = 0; paused = false; things = []; shots = []; bolts = []; boss = null; clear = 0; sparks = []; pops = []; wk = makeWalk(); sfx('start'); }, 'The Castle Garden');
+  go(() => { if (fresh) score = combo = 0; state = 'walk'; t = 0; paused = false; things = []; shots = []; bolts = []; boss = null; clear = 0; sparks = []; pops = []; wk = makeWalk(); sfx('start'); }, 'The Castle Garden');
 }
 function makeWalk() {
   const food = (k, x, y) => ({ k, x, y: y || GY - 16, vy: 0 });
@@ -473,7 +473,7 @@ function drawWalk() {
   const chip = (x, icon, label, done) => { panel(x - 78, 12, 156, 36, 18, done ? 'rgba(80,200,120,.75)' : 'rgba(122,26,99,.45)'); if (!spr(icon, x - 52, 30, 28)) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 52, 30, 9, 0, 7); g.fill(); } txt(label, x + 12, 37, 17, '#fff'); };
   chip(W / 2 - 170, 'food_apple', `Yum ${w.yum}`, w.yum >= 5); chip(W / 2, 'pal_bunny', `Friends ${w.met}/${w.bunnies.length + w.pals.length}`, w.met >= w.bunnies.length + w.pals.length); chip(W / 2 + 170, 'obj_chest', w.chestOpen ? 'Found!' : 'Treasure', !!w.chestOpen);
   if (t < 600 && !w.end) { const tip = t < 300 ? (touchUI ? 'Drag to walk · tap to hop (tap again to flutter)' : 'Walk: arrows, A/D or the mouse · Jump: Up, Space or click (twice to flutter)') : 'Eat treats, say hi to friends, then walk into the castle!';
-    g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); panel(W / 2 - 260, 64, 520, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, 89, 16, '#fff'); g.globalAlpha = 1; }
+    g.globalAlpha = Math.min(1, Math.min(t % 300, 300 - t % 300) / 30); panel(W / 2 - 310, 64, 620, 36, 18, 'rgba(122,26,99,.6)'); txt(tip, W / 2, 89, 16, '#fff'); g.globalAlpha = 1; }
   const btn = (x, d) => { g.fillStyle = 'rgba(122,26,99,.4)'; g.beginPath(); g.arc(x, H - 34, 20, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2.5; g.stroke(); g.fillStyle = '#fff'; d(); };
   btn(W - 40, () => { g.fillRect(W - 47, H - 43, 5, 18); g.fillRect(W - 38, H - 43, 5, 18); });
   if (paused) drawSettings('Paused');
